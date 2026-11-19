@@ -108,6 +108,13 @@
   gap: 22px;
 }
 
+.course-card-shell {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .course-catalog-card {
   min-width: 0;
   width: 100%;
@@ -227,6 +234,29 @@
   border-top: 1px solid #f0edf3;
   color: #85808c;
   font-size: 0.68rem;
+}
+
+.course-card-enroll {
+  min-height: 38px;
+  border: 1px solid #7048c7;
+  border-radius: 8px;
+  color: #7048c7;
+  background: #fff;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.course-card-enroll:hover {
+  color: #fff;
+  background: #7048c7;
+}
+
+.course-card-enroll.enrolled {
+  border-color: #246340;
+  color: #fff;
+  background: #246340;
 }
 
 .course-detail-backdrop {

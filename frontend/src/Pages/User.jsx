@@ -35,15 +35,6 @@ const notificationItems = [
   { label: 'Payment Update', meta: '5 days ago' },
 ]
 
-const courseCards = [
-  { title: 'Learn the Learning Course', progress: 20 },
-  { title: 'Learn the Learning Course', progress: 50 },
-  { title: 'How to Train Online Learning', progress: 50 },
-  { title: 'How to Train Online Learning', progress: 50 },
-  { title: 'How to Train Online Learning', progress: 50 },
-  { title: 'How to Train Online Learning', progress: 50 },
-]
-
 const paymentRows = [
   { date: 'Jul 17, 2023 10:30 AM', instructor: 'Khan Heorat', category: 'Category', quantity: '3,500', income: '$1,250.40' },
   { date: 'Jul 17, 2023 10:30 AM', instructor: 'Nick Jorkev', category: 'Co-serting', quantity: '3,500', income: '$250.40' },
@@ -168,9 +159,55 @@ function User() {
   const [deletingLessonId, setDeletingLessonId] = useState(null)
   const [userProfile, setUserProfile] = useState(null)
   const [profileError, setProfileError] = useState('')
+  const [enrolledCourses, setEnrolledCourses] = useState([])
+  const [isLoadingEnrolledCourses, setIsLoadingEnrolledCourses] = useState(true)
+  const [enrolledCoursesError, setEnrolledCoursesError] = useState('')
+
+  function loadEnrolledCourses() {
+    let enrolledIds
+    try {
+      enrolledIds = JSON.parse(localStorage.getItem('peerlinkEnrolledVideos') || '[]')
+    } catch {
+      enrolledIds = []
+    }
+
+    axios.get('http://localhost:8080/api/videos', { withCredentials: true })
+      .then((response) => {
+        const enrolledIdSet = new Set(enrolledIds.map((id) => String(id)))
+        setEnrolledCourses(response.data.filter((video) => enrolledIdSet.has(String(video.id))))
+        setEnrolledCoursesError('')
+      })
+      .catch((error) => {
+        if (error.response?.status === 401) {
+          navigate('/login', { replace: true })
+        } else {
+          setEnrolledCoursesError('Could not load your enrolled courses.')
+        }
+      })
+      .finally(() => {
+        setIsLoadingEnrolledCourses(false)
+      })
+  }
+
+  function removeEnrolledCourse(videoId) {
+    let enrolledIds
+    try {
+      enrolledIds = JSON.parse(localStorage.getItem('peerlinkEnrolledVideos') || '[]')
+    } catch {
+      enrolledIds = []
+    }
+
+    const remainingIds = enrolledIds.filter((id) => String(id) !== String(videoId))
+    localStorage.setItem('peerlinkEnrolledVideos', JSON.stringify(remainingIds))
+    setEnrolledCourses((courses) => courses.filter((course) => String(course.id) !== String(videoId)))
+    window.dispatchEvent(new Event('peerlink-enrollment-change'))
+  }
 
   useEffect(() => {
     let isCurrent = true
+
+    loadEnrolledCourses()
+    window.addEventListener('peerlink-enrollment-change', loadEnrolledCourses)
 
     axios.get('http://localhost:8080/api/user/me', { withCredentials: true })
       .then((response) => {
@@ -209,6 +246,7 @@ function User() {
 
     return () => {
       isCurrent = false
+      window.removeEventListener('peerlink-enrollment-change', loadEnrolledCourses)
     }
   }, [navigate])
 
@@ -393,7 +431,7 @@ function User() {
                 <span>Followers</span>
               </div>
               <div>
-                <strong>0</strong>
+                <strong>{enrolledCourses.length}</strong>
                 <span>Course</span>
               </div>
             </div>
@@ -401,20 +439,34 @@ function User() {
 
           <section className="peerlink-panel course-panel">
             <h2>Enrolled Courses</h2>
-            <div className="peerlink-course-grid">
-              {courseCards.map((course, index) => (
-                <div className="peerlink-course-item" key={`${course.title}-${index}`}>
-                  <div className="peerlink-course-title">{course.title}</div>
-                  <div className="peerlink-progress-label">
-                    <span>Progress</span>
-                    <span>{course.progress}%</span>
+            {enrolledCoursesError ? (
+              <p className="uploaded-lessons-error" role="alert">
+                {enrolledCoursesError}
+              </p>
+            ) : isLoadingEnrolledCourses ? (
+              <p className="uploaded-lessons-empty">Loading your courses...</p>
+            ) : enrolledCourses.length === 0 ? (
+              <p className="uploaded-lessons-empty">You have not enrolled in any courses yet.</p>
+            ) : (
+              <div className="peerlink-course-grid">
+                {enrolledCourses.map((course) => (
+                  <div className="peerlink-course-item" key={course.id}>
+                    <span className="peerlink-course-subject">{course.subject}</span>
+                    <div className="peerlink-course-title">
+                      {course.originalFileName || course.subject}
+                    </div>
+                    <p className="peerlink-enrolled-description">{course.description}</p>
+                    <button
+                      type="button"
+                      className="peerlink-remove-course"
+                      onClick={() => removeEnrolledCourse(course.id)}
+                    >
+                      Remove Course
+                    </button>
                   </div>
-                  <div className="peerlink-progress-track">
-                    <span style={{ width: `${course.progress}%` }} />
-                  </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </section>
 
           <section className="peerlink-panel uploaded-lessons-panel">

@@ -17,11 +17,34 @@ function Course() {
   const [isLoading, setIsLoading] = useState(true)
   const [errorMessage, setErrorMessage] = useState('')
   const [selectedVideo, setSelectedVideo] = useState(null)
+  const [enrolledVideoIds, setEnrolledVideoIds] = useState(() => {
+    try {
+      const savedIds = JSON.parse(localStorage.getItem('peerlinkEnrolledVideos') || '[]')
+      return new Set(savedIds)
+    } catch {
+      return new Set()
+    }
+  })
   const location = useLocation()
   const navigate = useNavigate()
+  const isStudent = localStorage.getItem('peerlinkRole') === 'USER'
   const uploadNotice = location.state?.uploadComplete
     ? 'Your upload was added to the shared course catalog.'
     : ''
+
+  function toggleEnrollment(videoId) {
+    setEnrolledVideoIds((currentIds) => {
+      const nextIds = new Set(currentIds)
+      if (nextIds.has(videoId)) {
+        nextIds.delete(videoId)
+      } else {
+        nextIds.add(videoId)
+      }
+      localStorage.setItem('peerlinkEnrolledVideos', JSON.stringify([...nextIds]))
+      window.dispatchEvent(new Event('peerlink-enrollment-change'))
+      return nextIds
+    })
+  }
 
   useEffect(() => {
     let isCurrent = true
@@ -118,28 +141,39 @@ function Course() {
 
         <section className="course-card-grid" aria-label="Uploaded courses">
           {filteredVideos.map((video, index) => (
-            <button
-              className="course-catalog-card"
-              key={video.id}
-              type="button"
-              onClick={() => setSelectedVideo(video)}
-              aria-label={`View ${video.subject}: ${video.originalFileName || video.description}`}
-            >
-              <span className={`course-card-media tone-${index % 4}`} aria-hidden="true">
-                <span className="course-play-icon">▶</span>
-                <span>{video.source === 'file' ? 'Uploaded video' : 'Video link'}</span>
-              </span>
-
-              <span className="course-card-content">
-                <span className="course-card-subject">{video.subject}</span>
-                <span className="course-card-title">{video.originalFileName || video.subject}</span>
-                <span className="course-card-description">{video.description}</span>
-                <span className="course-card-meta">
-                  <span>{video.source === 'file' ? 'Video' : 'External link'}</span>
-                  <time dateTime={video.uploadedAt}>{formatUploadDate(video.uploadedAt)}</time>
+            <div className="course-card-shell" key={video.id}>
+              <button
+                className="course-catalog-card"
+                type="button"
+                onClick={() => setSelectedVideo(video)}
+                aria-label={`View ${video.subject}: ${video.originalFileName || video.description}`}
+              >
+                <span className={`course-card-media tone-${index % 4}`} aria-hidden="true">
+                  <span className="course-play-icon">▶</span>
+                  <span>{video.source === 'file' ? 'Uploaded video' : 'Video link'}</span>
                 </span>
-              </span>
-            </button>
+
+                <span className="course-card-content">
+                  <span className="course-card-subject">{video.subject}</span>
+                  <span className="course-card-title">{video.originalFileName || video.subject}</span>
+                  <span className="course-card-description">{video.description}</span>
+                  <span className="course-card-meta">
+                    <span>{video.source === 'file' ? 'Video' : 'External link'}</span>
+                    <time dateTime={video.uploadedAt}>{formatUploadDate(video.uploadedAt)}</time>
+                  </span>
+                </span>
+              </button>
+              {isStudent && (
+                <button
+                  className={`course-card-enroll ${enrolledVideoIds.has(video.id) ? 'enrolled' : ''}`}
+                  type="button"
+                  onClick={() => toggleEnrollment(video.id)}
+                  aria-pressed={enrolledVideoIds.has(video.id)}
+                >
+                  {enrolledVideoIds.has(video.id) ? 'Enrolled' : 'Enroll'}
+                </button>
+              )}
+            </div>
           ))}
         </section>
       </main>
