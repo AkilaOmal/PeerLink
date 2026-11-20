@@ -1,0 +1,221 @@
+
+/*
+.card-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 5px;
+}
+.card {
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  min-height: 280px;
+  padding: 20px;
+  box-sizing: border-box;
+  border: solid 1px #E6E2EC;
+  border-radius: 5px;
+
+  display: flex;
+  flex-direction: column;
+}
+
+.card-title{
+  font-family: inter;
+  font-weight: bold;
+  font-size: 10px;
+  color: #6C3DE8;
+}
+h3{
+  font-family: inter;
+  font-weight: bold;
+  font-size: 17px;
+  color: #211C30;
+  margin-top: 10px;
+}
+.card-content {
+  padding: 10px;
+  flex: 1;
+  min-width: 0;
+}
+.card-text {
+  font-family: inter;
+  font-weight: 400;
+  font-size: 11px;
+  color: #6D6878;
+  margin-top: 15px;
+  overflow-wrap: anywhere;
+}
+.cards-container {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+
+@media (max-width: 900px) {
+  .cards-container {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 500px) {
+  .cards-container {
+    grid-template-columns: 1fr;
+  }
+}
+*/
+.card-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 5px;
+}
+.card {
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  min-height: 280px;
+  padding: 20px;
+  box-sizing: border-box;
+  border: solid 1px #E6E2EC;
+  border-radius: 5px;
+
+  display: flex;
+  flex-direction: column;
+}
+
+.card-title{
+  font-family: inter;
+  font-weight: bold;
+  font-size: 10px;
+  color: #6C3DE8;
+}
+h3{
+  font-family: inter;
+  font-weight: bold;
+  font-size: 17px;
+  color: #211C30;
+  margin-top: 5px;
+}
+h2{
+  font-family: inter;
+  font-weight: bold;
+  font-size: 13px;
+  color: #474257;
+  margin-top: 10px;
+}
+.card-content {
+  padding: 10px;
+  flex: 1;
+  min-width: 0;
+}
+.card-text {
+  font-family: inter;
+  font-weight: 400;
+  font-size: 11px;
+  color: #6D6878;
+  margin-top: 20px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 900px) {
+  .cards-container {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 500px) {
+  .cards-container {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Note card wrapper */
+.card-wrapper {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+}
+
+/* Delete note button */
+.delete-note-button {
+  width: 100%;
+  padding: 11px 15px;
+  margin-top: 10px;
+
+  background-color: #fff;
+  color: #dc3545;
+
+  border: 1px solid #dc3545;
+  border-radius: 6px;
+
+  font-family: Inter, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+/* Hover effect */
+.delete-note-button:hover {
+  background-color: #dc3545;
+  color: #fff;
+}
+
+/* Keyboard accessibility */
+.delete-note-button:focus-visible {
+  outline: 2px solid #6C3DE8;
+  outline-offset: 3px;
+}
+
+.note-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 0 15px 15px;
+}
+
+.bookmark-note-button {
+  padding: 10px 16px;
+  border: 1px solid #6c3de8;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #6c3de8;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.bookmark-note-button:hover {
+  background: #6c3de8;
+  color: #ffffff;
+}
+
+.note-card-actions .delete-note-button {
+  margin: 0;
+}
+
+.card-rating {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 14px;
+  color: #666;
+}
+
+.card-rating span:first-child {
+  color: #d69e24;
+  font-weight: 700;
+}
+
+.card-rating span:last-child {
+  color: #777;
+}

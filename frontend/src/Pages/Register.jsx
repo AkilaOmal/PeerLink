@@ -38,10 +38,15 @@ function Register() {
                 email: '',
                 password: ''
             });
-        } catch (error) {
-            console.error('Error registering user:', error);
-            alert('Registration failed. Please try again.');    
-        }
+        }  catch (error) {
+    console.error('Error registering user:', error);
+
+    if (error.response?.status === 409) {
+        alert('This email is already registered.');
+    } else {
+        alert('Registration failed. Please try again.');
+    }
+}
     };
 
     

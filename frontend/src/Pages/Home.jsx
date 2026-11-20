@@ -14,6 +14,12 @@ function Home() {
           <Link className="home-nav-link" to="/">
             Home
           </Link>
+          <Link className="home-nav-link" to="/notes">
+            Notes
+          </Link>
+          <Link className="home-nav-link" to="/saved-notes">
+  My Saved Notes
+</Link>
           <a className="home-nav-link" href="#learning">
             Courses
           </a>

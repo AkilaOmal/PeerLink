@@ -1,0 +1,166 @@
+
+/* Main page */
+.upload-note-page {
+  width: 100%;
+  max-width: 850px;
+  margin: 40px auto;
+  padding: 30px;
+  box-sizing: border-box;
+  background: rgba(255, 255, 255, 0.75);
+  border: 1px solid #E6E2EC;
+  border-radius: 16px;
+  box-shadow: 0 8px 30px rgba(33, 28, 48, 0.06);
+}
+
+/* Page heading */
+.upload-note-page h1 {
+  font-family: Inter, sans-serif;
+  font-size: 28px;
+  font-weight: 700;
+  color: #211C30;
+  margin-bottom: 8px;
+}
+
+.upload-note-page > p {
+  font-family: Inter, sans-serif;
+  font-size: 14px;
+  color: #6D6878;
+  margin-bottom: 28px;
+}
+
+/* Form layout */
+.upload-note-page form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Labels */
+.upload-note-page label {
+  font-family: Inter, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: #211C30;
+  margin-top: 8px;
+}
+
+/* Inputs and dropdowns */
+.upload-note-page input,
+.upload-note-page select,
+.upload-note-page textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 12px 14px;
+  box-sizing: border-box;
+  border: 1px solid #E6E2EC;
+  border-radius: 8px;
+  background: #FFFFFF;
+  color: #211C30;
+  font-family: Inter, sans-serif;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s ease,
+              box-shadow 0.2s ease;
+}
+
+/* Focus effect */
+.upload-note-page input:focus,
+.upload-note-page select:focus,
+.upload-note-page textarea:focus {
+  border-color: #6C3DE8;
+  box-shadow: 0 0 0 3px rgba(108, 61, 232, 0.10);
+}
+
+/* Textarea */
+.upload-note-page textarea {
+  resize: vertical;
+  min-height: 100px;
+}
+
+/* File input */
+.upload-note-page input[type="file"] {
+  padding: 10px;
+  background: #FAF8FF;
+  border: 1px dashed #B9A5ED;
+  cursor: pointer;
+}
+
+/* Upload button */
+.upload-note-page button {
+  margin-top: 20px;
+  padding: 14px;
+  border: none;
+  border-radius: 8px;
+  background: #6C3DE8;
+  color: #FFFFFF;
+  font-family: Inter, sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease,
+              transform 0.2s ease;
+}
+
+.upload-note-page button:hover {
+  background: #5528C7;
+  transform: translateY(-2px);
+}
+
+.upload-note-page button:active {
+  transform: translateY(0);
+}
+
+/* Tablet */
+@media (max-width: 768px) {
+  .upload-note-page {
+    margin: 25px auto;
+    padding: 24px;
+  }
+
+  .upload-note-page h1 {
+    font-size: 24px;
+  }
+}
+
+/* Mobile */
+@media (max-width: 480px) {
+  .upload-note-page {
+    margin: 15px auto;
+    padding: 18px;
+    border-radius: 12px;
+  }
+
+  .upload-note-page h1 {
+    font-size: 21px;
+  }
+
+  .upload-note-page > p {
+    font-size: 13px;
+  }
+
+  .upload-note-page input,
+  .upload-note-page select,
+  .upload-note-page textarea {
+    font-size: 13px;
+  }
+}
+.file-error {
+  color: #DC2626;
+  font-size: 13px;
+  margin-top: 5px;
+}
+
+.file-preview {
+  padding: 12px 15px;
+  background: #F5F1FF;
+  border: 1px solid #D9CCFA;
+  border-radius: 8px;
+  margin-top: 8px;
+}
+
+.file-preview p {
+  font-size: 13px;
+  color: #211C30;
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}

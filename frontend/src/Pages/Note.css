@@ -1,0 +1,101 @@
+
+
+
+.card-container {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+  width: 100%;
+  align-items: stretch;
+}
+
+/* Search and Filter Notes */
+
+.notes-filter-section {
+  max-width: 1200px;
+  margin: 30px auto;
+  padding: 25px;
+  background: #ffffff;
+  border-radius: 14px;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.06);
+}
+
+.notes-filter-section h2 {
+  color: #292044;
+  margin-bottom: 8px;
+}
+
+.notes-filter-section p {
+  color: #777;
+  margin-bottom: 20px;
+}
+
+.notes-search-input {
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid #d8d3e5;
+  border-radius: 8px;
+  font-size: 15px;
+  box-sizing: border-box;
+  outline: none;
+  margin-bottom: 18px;
+}
+
+.notes-search-input:focus {
+  border-color: #6c3de8;
+  box-shadow: 0 0 0 3px rgba(108, 61, 232, 0.12);
+}
+
+.notes-filter-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.notes-filter-controls select {
+  flex: 1;
+  min-width: 150px;
+  padding: 12px;
+  border: 1px solid #d8d3e5;
+  border-radius: 8px;
+  background: #fff;
+  color: #39304f;
+  font-size: 14px;
+}
+
+.notes-filter-controls button {
+  padding: 12px 20px;
+  border: none;
+  border-radius: 8px;
+  background: #6c3de8;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.notes-filter-controls button:hover {
+  background: #5428c5;
+}
+
+@media (max-width: 600px) {
+  .notes-filter-section {
+    margin: 20px 12px;
+    padding: 18px;
+  }
+
+  .notes-filter-controls {
+    flex-direction: column;
+  }
+
+  .notes-filter-controls select,
+  .notes-filter-controls button {
+    width: 100%;
+  }
+}
+.notes-results-count {
+  width: 100%;
+  margin: 0 0 18px;
+  color: #6c3de8;
+  font-size: 14px;
+  font-weight: 600;
+}

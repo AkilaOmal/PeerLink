@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import axios from 'axios'
 import './Home.css'
 import './User.css'
 
@@ -131,6 +132,27 @@ function UserIcon({ name }) {
 }
 
 function User() {
+    const navigate = useNavigate();
+      const handleLogout = async () => {
+    try {
+      await axios.post(
+        "http://localhost:8080/api/logout",
+        {},
+        { withCredentials: true }
+      );
+
+      // Clear saved login information
+      localStorage.removeItem("userId");
+      localStorage.removeItem("userRole");
+
+      // Return to Login page
+      navigate("/login");
+
+    } catch (error) {
+      console.error("Logout error:", error);
+      alert("Unable to log out. Please try again.");
+    }
+  };
   return (
     <div className="peerlink-user-page">
       <header className="home-header">
@@ -167,17 +189,31 @@ function User() {
           <aside className="peerlink-sidebar">
             <nav className="peerlink-sidebar-nav">
               {sidebarItems.map((item) => (
-                <button
-                  key={item.label}
-                  type="button"
-                  className={`peerlink-sidebar-item${item.active ? ' active' : ''}`}
-                >
-                  <span className="peerlink-sidebar-icon">
-                    <UserIcon name={item.icon} />
-                  </span>
-                  <span>{item.label}</span>
-                </button>
-              ))}
+  item.label === 'Logout' ? (
+    <button
+      key={item.label}
+      type="button"
+      onClick={handleLogout}
+      className="peerlink-sidebar-item"
+    >
+      <span className="peerlink-sidebar-icon">
+        <UserIcon name={item.icon} />
+      </span>
+      <span>{item.label}</span>
+    </button>
+  ) : (
+    <Link
+      key={item.label}
+      to={item.label === 'Uploaded Notes' ? '/upload-notes' : '#'}
+      className={`peerlink-sidebar-item${item.active ? ' active' : ''}`}
+    >
+      <span className="peerlink-sidebar-icon">
+        <UserIcon name={item.icon} />
+      </span>
+      <span>{item.label}</span>
+    </Link>
+  )
+))}
             </nav>
 
             <div className="peerlink-notification-box">

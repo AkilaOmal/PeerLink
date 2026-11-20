@@ -6,6 +6,7 @@ import axios from 'axios'
 function Login() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [rememberMe, setRememberMe] = useState(false)
   const [message, setMessage] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const navigate = useNavigate()
@@ -16,8 +17,18 @@ function Login() {
     setIsSubmitting(true)
 
     try {
-      const response = await axios.post('http://localhost:8080/api/login', { email, password })
-      navigate(response.data.role === 'ADMIN' ? '/admin' : '/user')
+      const response = await axios.post(
+  'http://localhost:8080/api/login',
+  { email, password, rememberMe },
+  { withCredentials: true }
+);
+
+// Save logged-in user information
+localStorage.setItem("userId", response.data.id);
+localStorage.setItem("userRole", response.data.role);
+
+// Navigate according to user role
+navigate(response.data.role === 'ADMIN' ? '/admin' : '/user');
     } catch (error) {
       if (error.response?.status === 401) {
         setMessage('The email or password is incorrect.')
@@ -72,7 +83,12 @@ function Login() {
 
               <div className="login-form-options">
                 <label className="login-remember">
-                  <input type="checkbox" name="remember" />
+                  <input
+    type="checkbox"
+    name="remember"
+    checked={rememberMe}
+    onChange={(event) => setRememberMe(event.target.checked)}
+/>
                   <span>Remember me</span>
                 </label>
                 <button className="login-text-button" type="button" disabled>

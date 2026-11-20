@@ -1,0 +1,250 @@
+
+/* Note Details Page */
+.note-details {
+  max-width: 850px;
+  margin: 40px auto;
+  padding: 30px;
+  background: #ffffff;
+  border-radius: 14px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+}
+
+.note-details h1,
+.note-details h2 {
+  color: #292044;
+  margin-bottom: 25px;
+}
+
+.note-details label {
+  display: block;
+  margin-top: 18px;
+  margin-bottom: 7px;
+  font-weight: 600;
+  color: #39304f;
+}
+
+.note-details input,
+.note-details textarea,
+.note-details select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #d8d3e5;
+  border-radius: 7px;
+  font-size: 14px;
+  box-sizing: border-box;
+  outline: none;
+}
+
+.note-details input:focus,
+.note-details textarea:focus,
+.note-details select:focus {
+  border-color: #6c3de8;
+  box-shadow: 0 0 0 3px rgba(108, 61, 232, 0.12);
+}
+
+.note-details textarea {
+  min-height: 110px;
+  resize: vertical;
+}
+
+.note-details button {
+  padding: 11px 20px;
+  margin: 18px 10px 0 0;
+  border: none;
+  border-radius: 7px;
+  background: #6c3de8;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.note-details button:hover {
+  background: #5428c5;
+}
+
+.note-details a {
+  display: inline-block;
+  margin-top: 20px;
+  color: #6c3de8;
+  text-decoration: none;
+}
+
+@media (max-width: 600px) {
+  .note-details {
+    margin: 20px 12px;
+    padding: 20px;
+  }
+
+  .note-details button {
+    width: 100%;
+    margin-right: 0;
+  }
+}
+
+/* =================================
+   COMMENTS AND RATINGS SECTION
+================================= */
+
+.feedback-section {
+  margin-top: 45px;
+  padding: 30px;
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+}
+
+/* Rating section */
+
+.rating-section {
+  padding-bottom: 30px;
+  border-bottom: 1px solid #e8e3f0;
+}
+
+.rating-section h2,
+.comments-section h2 {
+  color: #292044;
+  margin-bottom: 15px;
+}
+
+.rating-section p {
+  color: #777;
+  margin: 8px 0;
+}
+
+.star-rating {
+  display: flex;
+  gap: 8px;
+  margin: 15px 0;
+}
+
+.star-button {
+  border: none;
+  background: transparent;
+  color: #d5d0df;
+  font-size: 35px;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.star-button:hover,
+.star-button.selected {
+  color: #f5b942;
+  transform: scale(1.1);
+}
+
+/* Comments section */
+
+.comments-section {
+  padding-top: 30px;
+}
+
+.comments-section form {
+  margin-top: 20px;
+}
+
+.comments-section textarea {
+  width: 100%;
+  min-height: 110px;
+  padding: 15px;
+  border: 1px solid #d8d3e5;
+  border-radius: 10px;
+  font-size: 15px;
+  resize: vertical;
+  box-sizing: border-box;
+  outline: none;
+}
+
+.comments-section textarea:focus {
+  border-color: #6c3de8;
+  box-shadow: 0 0 0 3px rgba(108, 61, 232, 0.12);
+}
+
+.comments-section form p {
+  color: #888;
+  font-size: 13px;
+  text-align: right;
+}
+
+.comments-section button {
+  padding: 11px 20px;
+  border: none;
+  border-radius: 8px;
+  background: #6c3de8;
+  color: #ffffff;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.comments-section button:hover {
+  background: #5428c5;
+}
+
+.comments-section button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Individual comment cards */
+
+.comments-list {
+  margin-top: 30px;
+}
+
+.comments-list h3 {
+  color: #292044;
+  margin-bottom: 18px;
+}
+
+.comment-card {
+  padding: 18px;
+  margin-bottom: 15px;
+  background: #f8f6fc;
+  border: 1px solid #eee9f6;
+  border-radius: 12px;
+}
+
+.comment-card h4 {
+  color: #5428c5;
+  margin: 0 0 10px;
+}
+
+.comment-card p {
+  color: #444;
+  line-height: 1.6;
+  margin-bottom: 12px;
+}
+
+.comment-card small {
+  display: block;
+  color: #888;
+  margin-bottom: 12px;
+}
+
+.comment-card button {
+  background: #fff0f0;
+  color: #d33;
+  border: 1px solid #ffdada;
+}
+
+.comment-card button:hover {
+  background: #d33;
+  color: #ffffff;
+}
+
+/* Mobile responsive design */
+
+@media (max-width: 600px) {
+  .feedback-section {
+    padding: 18px;
+    margin-top: 25px;
+  }
+
+  .star-button {
+    font-size: 30px;
+  }
+
+  .comment-card {
+    padding: 14px;
+  }
+}
