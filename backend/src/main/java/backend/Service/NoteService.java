@@ -2,16 +2,16 @@
 package backend.Service;
 
 import backend.Model.Note;
+import backend.Model.NoteUpdateRequest;
 import backend.Repository.NoteRepository;
+import backend.Repository.BookmarkRepository;
+import backend.Repository.CommentRepository;
 import backend.Repository.RatingRepository;
+
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.io.IOException;
-import backend.Model.NoteUpdateRequest;
-import backend.Repository.BookmarkRepository;
-import backend.Repository.CommentRepository;
-import backend.Repository.RatingRepository;
 
 @Service
 public class NoteService {
@@ -20,7 +20,6 @@ public class NoteService {
     private final FileStorageService fileStorageService;
     private final BookmarkRepository bookmarkRepository;
     private final CommentRepository commentRepository;
-
     private final RatingRepository ratingRepository;
 
     public NoteService(
@@ -42,20 +41,26 @@ public class NoteService {
         return noteRepository.save(note);
     }
 
-    // Get public notes for visitors who are not logged in
+    // Get public notes
     public List<Note> getPublicNotes() {
         return noteRepository.findPublicNotes();
     }
 
-    // Get public notes and the logged-in user's private notes
+    // Get public notes and the user's private notes
     public List<Note> getVisibleNotesForUser(Long userId) {
         return noteRepository.findVisibleNotesForUser(userId);
+    }
+
+    // Get all notes uploaded by a specific user
+    public List<Note> getNotesUploadedByUser(Long userId) {
+        return noteRepository.findByUploaderId(userId);
     }
 
     // Retrieve a note by ID
     public Note getNoteById(Long id) {
         return noteRepository.findById(id).orElse(null);
     }
+
     // Update an existing note
     public Note updateNote(Long id, NoteUpdateRequest request) {
 
@@ -77,15 +82,14 @@ public class NoteService {
         return noteRepository.save(note);
     }
 
-    // Delete a note
-    // Delete a note and its uploaded file
-    // Delete a note and its uploaded file
-    // Delete a note, its uploaded file, bookmarks, and comments
-    // Delete a note, its file, bookmarks, comments, and ratings
+    // Delete a note, its file, bookmarks, comments and ratings
     public void deleteNote(Long id) throws IOException {
+
         Note note = noteRepository.findById(id).orElse(null);
 
-        if (note == null) return;
+        if (note == null) {
+            return;
+        }
 
         // Delete the physical uploaded file
         fileStorageService.deleteFile(note.getFilePath());

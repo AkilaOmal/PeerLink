@@ -28,14 +28,28 @@ function Component({
         />
 
         <div className="card-content">
-          <p className="card-title">{catagory}</p>
-          <h3>{module}</h3>
-          <h2>{topic}</h2>
-          <div className="card-rating">
-  <span>★ {Number(averageRating).toFixed(1)} / 5</span>
-  <span>({totalRatings} ratings)</span>
+  <p className="card-title">{catagory}</p>
+
+  <h3>{module}</h3>
+
+  <h2>{topic}</h2>
+
+  {/* Uploader Information */}
+  <div className="note-uploader-info">
+    <p>
+      <strong>Uploaded by:</strong> {name || "Unknown uploader"}
+    </p>
+
+    <p>
+      <strong>Email:</strong> {email || "Email unavailable"}
+    </p>
+  </div>
+
+  <div className="card-rating">
+    <span>★ {Number(averageRating).toFixed(1)} / 5</span>
+    <span>({totalRatings} ratings)</span>
+  </div>
 </div>
-        </div>
       </Link>
 
       <div className="note-card-actions">

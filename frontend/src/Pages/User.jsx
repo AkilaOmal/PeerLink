@@ -1,6 +1,10 @@
-import { Link } from 'react-router-dom'
+
+import { useState, useEffect } from 'react'
+import Navbar from '../Components/Navbar'
+import axios from 'axios'
 import './Home.css'
 import './User.css'
+import UploadNote from './UploadNote'
 
 const maxVideoSize = 100 * 1024 * 1024
 
@@ -17,7 +21,7 @@ const videoSubjects = [
 ]
 
 const sidebarItems = [
-  { label: 'Profile', icon: 'profile', active: true },
+  { label: 'Profile', icon: 'profile' },
   { label: 'Enrolled Courses', icon: 'course' },
   { label: 'Uploaded Notes', icon: 'notes' },
   { label: 'Payments', icon: 'payments' },
@@ -41,13 +45,18 @@ const paymentRows = [
   { date: 'Jul 17, 2023 10:30 AM', instructor: 'Nick Jorkev', category: 'Co-serting', quantity: '3,500', income: '$250.40' },
 ]
 
-const notesList = ['File.m1', 'Document #2', 'File.m3', 'Document #2', 'File.m5', 'Lecture Notes']
+
 
 function formatLessonDate(value) {
   const date = new Date(value)
+
   return Number.isNaN(date.getTime())
     ? 'Recently uploaded'
-    : date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+    : date.toLocaleDateString(undefined, {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+      })
 }
 
 function UserIcon({ name }) {
@@ -143,6 +152,262 @@ function UserIcon({ name }) {
 }
 
 function User() {
+  const [activeSection, setActiveSection] = useState('Profile')
+  const [isNoteUploadOpen, setIsNoteUploadOpen] = useState(false)
+const [uploadedNotes, setUploadedNotes] = useState([])
+const [isLoadingNotes, setIsLoadingNotes] = useState(true)
+const [notesError, setNotesError] = useState('')
+
+  // Profile state
+  const [userProfile, setUserProfile] = useState(null)
+  const [profileError, setProfileError] = useState('')
+
+  // Enrolled courses state
+  const [enrolledCourses, setEnrolledCourses] = useState([])
+  const [enrolledCoursesError] = useState('')
+  const [isLoadingEnrolledCourses] = useState(false)
+
+  // Uploaded lessons state
+  const [uploadedLessons, setUploadedLessons] = useState([])
+  const [isLoadingLessons, setIsLoadingLessons] = useState(true)
+  const [lessonsError, setLessonsError] = useState('')
+  const [deletingLessonId, setDeletingLessonId] = useState(null)
+
+  // Video upload state
+  const [isUploadOpen, setIsUploadOpen] = useState(false)
+  const [isUploading, setIsUploading] = useState(false)
+  const [videoSource, setVideoSource] = useState('file')
+  const [videoFile, setVideoFile] = useState(null)
+  const [uploadError, setUploadError] = useState('')
+  const [uploadStatus, setUploadStatus] = useState('')
+
+  // Dashboard section navigation
+  const navigateToSection = (sectionLabel) => {
+    const sectionIds = {
+      Profile: 'profile',
+      'Enrolled Courses': 'enrolled-courses',
+      'Uploaded Notes': 'uploaded-notes',
+      Payments: 'payments',
+    }
+
+    const sectionId = sectionIds[sectionLabel]
+
+    if (!sectionId) return
+
+    setActiveSection(sectionLabel)
+
+    // Wait until the browser has updated the active section state.
+    requestAnimationFrame(() => {
+      const section = document.getElementById(sectionId)
+
+      if (section) {
+        section.scrollIntoView({
+          behavior: 'smooth',
+          block: 'start',
+        })
+      }
+    })
+  }
+
+  // Load profile and uploaded lessons
+  useEffect(() => {
+    const userId = localStorage.getItem('peerlinkUserId')
+
+    if (!userId) {
+      setProfileError('User ID not found. Please log in again.')
+    } else {// Load notes uploaded by the logged-in user
+axios.get('http://localhost:8080/api/notes/mine', {
+  withCredentials: true,
+})
+  .then((response) => {
+    setUploadedNotes(response.data)
+    setNotesError('')
+  })
+  .catch((error) => {
+    console.error('Notes loading error:', error)
+
+    setNotesError(
+      error.response?.data?.message ||
+      'Unable to load your uploaded notes.'
+    )
+  })
+  .finally(() => {
+    setIsLoadingNotes(false)
+  })
+      axios.get(`http://localhost:8080/api/user/${userId}`, {
+        withCredentials: true,
+      })
+        .then((response) => {
+          setUserProfile(response.data)
+        })
+        .catch((error) => {
+          console.error('Profile loading error:', error)
+          setProfileError('Unable to load your profile.')
+        })
+    }
+
+    axios.get('http://localhost:8080/api/videos/mine', {
+      withCredentials: true,
+    })
+      .then((response) => {
+        setUploadedLessons(response.data)
+        setLessonsError('')
+      })
+      .catch((error) => {
+        console.error('Lessons loading error:', error)
+
+        setLessonsError(
+          error.response?.data?.message ||
+          'Unable to load your uploaded lessons.'
+        )
+      })
+      .finally(() => {
+        setIsLoadingLessons(false)
+      })
+  }, [])
+
+  // Change between file and link upload
+  const onVideoSourceChange = (event) => {
+    setVideoSource(event.target.value)
+    setVideoFile(null)
+    setUploadError('')
+    setUploadStatus('')
+  }
+
+  // Validate selected video file
+  const onVideoFileChange = (event) => {
+    const selectedFile = event.target.files?.[0]
+
+    setUploadError('')
+    setUploadStatus('')
+
+    if (!selectedFile) {
+      setVideoFile(null)
+      return
+    }
+
+    if (selectedFile.size > maxVideoSize) {
+      setVideoFile(null)
+      event.target.value = ''
+      setUploadError('The selected video exceeds the 100 MB limit.')
+      return
+    }
+
+    if (!selectedFile.type.startsWith('video/')) {
+      setVideoFile(null)
+      event.target.value = ''
+      setUploadError('Please select a valid video file.')
+      return
+    }
+
+    setVideoFile(selectedFile)
+  }
+
+  // Upload video
+  const onVideoSubmit = async (event) => {
+    event.preventDefault()
+
+    setUploadError('')
+    setUploadStatus('')
+
+    const formElement = event.currentTarget
+    const formData = new FormData(formElement)
+
+    if (videoSource === 'file') {
+      if (!videoFile) {
+        setUploadError('Please select a video file.')
+        return
+      }
+
+      if (videoFile.size > maxVideoSize) {
+        setUploadError('The selected video exceeds the 100 MB limit.')
+        return
+      }
+
+      formData.set('video', videoFile)
+      formData.delete('videoLink')
+    } else {
+      formData.delete('video')
+    }
+
+    setIsUploading(true)
+
+    try {
+      await axios.post(
+        'http://localhost:8080/api/videos',
+        formData,
+        {
+          withCredentials: true,
+        }
+      )
+
+      const response = await axios.get(
+        'http://localhost:8080/api/videos/mine',
+        {
+          withCredentials: true,
+        }
+      )
+
+      setUploadedLessons(response.data)
+      setLessonsError('')
+      setUploadStatus('Your video was uploaded successfully!')
+
+      formElement.reset()
+      setVideoSource('file')
+      setVideoFile(null)
+    } catch (error) {
+      console.error('Video upload error:', error)
+
+      setUploadError(
+        error.response?.data?.message ||
+        'Unable to upload your video. Please try again.'
+      )
+    } finally {
+      setIsUploading(false)
+    }
+  }
+
+  // Delete an uploaded lesson
+  const onDeleteLesson = async (lesson) => {
+    const confirmed = window.confirm(
+      `Are you sure you want to delete "${lesson.originalFileName || lesson.subject}"?`
+    )
+
+    if (!confirmed) return
+
+    setDeletingLessonId(lesson.id)
+    setLessonsError('')
+
+    try {
+      await axios.delete(
+        `http://localhost:8080/api/videos/${lesson.id}`,
+        {
+          withCredentials: true,
+        }
+      )
+
+      setUploadedLessons((previousLessons) =>
+        previousLessons.filter((item) => item.id !== lesson.id)
+      )
+    } catch (error) {
+      console.error('Video deletion error:', error)
+
+      setLessonsError(
+        error.response?.data?.message ||
+        'Unable to delete this lesson. Please try again.'
+      )
+    } finally {
+      setDeletingLessonId(null)
+    }
+  }
+
+  // Remove a course from the displayed list
+  const removeEnrolledCourse = (courseId) => {
+    setEnrolledCourses((previousCourses) =>
+      previousCourses.filter((course) => course.id !== courseId)
+    )
+  }
+
   return (
     <div className="peerlink-user-page">
       <Navbar />
@@ -157,7 +422,17 @@ function User() {
                 <button
                   key={item.label}
                   type="button"
-                  className={`peerlink-sidebar-item${item.active ? ' active' : ''}`}
+                  onClick={() => {
+                    if (item.label === 'Logout') {
+                      document.querySelector('.home-register-link')?.click()
+                      return
+                    }
+
+                    navigateToSection(item.label)
+                  }}
+                  className={`peerlink-sidebar-item${
+                    activeSection === item.label ? ' active' : ''
+                  }`}
                 >
                   <span className="peerlink-sidebar-icon">
                     <UserIcon name={item.icon} />
@@ -193,7 +468,9 @@ function User() {
               <div className="peerlink-upload-icon">
                 <UserIcon name="upload" />
               </div>
-              <p> Upload your KUPPI video here</p>
+
+              <p>Upload your KUPPI video here</p>
+
               <button
                 type="button"
                 onClick={() => {
@@ -209,14 +486,25 @@ function User() {
             </div>
           </aside>
 
-          <section className="peerlink-panel profile-panel">
+          <section
+            id="profile"
+            className="peerlink-panel profile-panel"
+          >
             <div className="peerlink-profile-header">
               <div className="peerlink-profile-avatar">
                 <UserIcon name="profile" />
               </div>
+
               <div className="peerlink-profile-copy">
-                <h2>{userProfile?.firstName || (profileError ? 'Profile unavailable' : 'Loading profile...')}</h2>
-                <p>{userProfile?.email || (profileError && 'Could not load your profile.')}</p>
+                <h2>
+                  {userProfile?.firstName ||
+                    (profileError ? 'Profile unavailable' : 'Loading profile...')}
+                </h2>
+
+                <p>
+                  {userProfile?.email ||
+                    (profileError && 'Could not load your profile.')}
+                </p>
               </div>
             </div>
 
@@ -225,10 +513,12 @@ function User() {
                 <strong>109</strong>
                 <span>Stats</span>
               </div>
+
               <div>
                 <strong>55</strong>
                 <span>Followers</span>
               </div>
+
               <div>
                 <strong>{enrolledCourses.length}</strong>
                 <span>Course</span>
@@ -236,25 +526,40 @@ function User() {
             </div>
           </section>
 
-          <section className="peerlink-panel course-panel">
+          <section
+            id="enrolled-courses"
+            className="peerlink-panel course-panel"
+          >
             <h2>Enrolled Courses</h2>
+
             {enrolledCoursesError ? (
               <p className="uploaded-lessons-error" role="alert">
                 {enrolledCoursesError}
               </p>
             ) : isLoadingEnrolledCourses ? (
-              <p className="uploaded-lessons-empty">Loading your courses...</p>
+              <p className="uploaded-lessons-empty">
+                Loading your courses...
+              </p>
             ) : enrolledCourses.length === 0 ? (
-              <p className="uploaded-lessons-empty">You have not enrolled in any courses yet.</p>
+              <p className="uploaded-lessons-empty">
+                You have not enrolled in any courses yet.
+              </p>
             ) : (
               <div className="peerlink-course-grid">
                 {enrolledCourses.map((course) => (
                   <div className="peerlink-course-item" key={course.id}>
-                    <span className="peerlink-course-subject">{course.subject}</span>
+                    <span className="peerlink-course-subject">
+                      {course.subject}
+                    </span>
+
                     <div className="peerlink-course-title">
                       {course.originalFileName || course.subject}
                     </div>
-                    <p className="peerlink-enrolled-description">{course.description}</p>
+
+                    <p className="peerlink-enrolled-description">
+                      {course.description}
+                    </p>
+
                     <button
                       type="button"
                       className="peerlink-remove-course"
@@ -271,7 +576,9 @@ function User() {
           <section className="peerlink-panel uploaded-lessons-panel">
             <div className="uploaded-lessons-heading">
               <h2>Uploaded Lessons</h2>
-              {!isLoadingLessons && <span>{uploadedLessons.length}</span>}
+              {!isLoadingLessons && (
+                <span>{uploadedLessons.length}</span>
+              )}
             </div>
 
             {lessonsError && (
@@ -279,31 +586,51 @@ function User() {
                 {lessonsError}
               </p>
             )}
+
             {isLoadingLessons ? (
-              <p className="uploaded-lessons-empty">Loading your lessons...</p>
+              <p className="uploaded-lessons-empty">
+                Loading your lessons...
+              </p>
             ) : uploadedLessons.length === 0 ? (
-              <p className="uploaded-lessons-empty">You have not uploaded any lessons yet.</p>
+              <p className="uploaded-lessons-empty">
+                You have not uploaded any lessons yet.
+              </p>
             ) : (
               <div className="uploaded-lessons-list">
                 {uploadedLessons.map((lesson) => (
-                  <article className="uploaded-lesson-row" key={lesson.id}>
+                  <article
+                    className="uploaded-lesson-row"
+                    key={lesson.id}
+                  >
                     <div className="uploaded-lesson-info">
-                      <span className="uploaded-lesson-subject">{lesson.subject}</span>
-                      <h3>{lesson.originalFileName || lesson.subject}</h3>
+                      <span className="uploaded-lesson-subject">
+                        {lesson.subject}
+                      </span>
+
+                      <h3>
+                        {lesson.originalFileName || lesson.subject}
+                      </h3>
+
                       <p>{lesson.description}</p>
+
                       <small>
-                        {lesson.source === 'file' ? 'Video file' : 'Video link'}
+                        {lesson.source === 'file'
+                          ? 'Video file'
+                          : 'Video link'}
                         {' · '}
                         {formatLessonDate(lesson.uploadedAt)}
                       </small>
                     </div>
+
                     <button
                       type="button"
                       className="uploaded-lesson-delete"
                       disabled={deletingLessonId !== null}
                       onClick={() => onDeleteLesson(lesson)}
                     >
-                      {deletingLessonId === lesson.id ? 'Deleting...' : 'Delete'}
+                      {deletingLessonId === lesson.id
+                        ? 'Deleting...'
+                        : 'Delete'}
                     </button>
                   </article>
                 ))}
@@ -311,27 +638,78 @@ function User() {
             )}
           </section>
 
-          <section className="peerlink-panel notes-panel">
+          <section
+            id="uploaded-notes"
+            className="peerlink-panel notes-panel"
+          >
             <h2>Uploaded Notes</h2>
-            <div className="peerlink-notes-list">
-              {notesList.map((note, index) => (
-                <div className="peerlink-note-row" key={`${note}-${index}`}>
-                  <div className="peerlink-note-file">
-                    <span className="peerlink-doc-icon">
-                      <UserIcon name="notes" />
-                    </span>
-                    <span>{note}</span>
-                  </div>
-                  <button type="button" className="peerlink-download-btn" aria-label={`Download ${note}`}>
-                    <UserIcon name="download" />
-                  </button>
-                </div>
-              ))}
-            </div>
+            <button
+  type="button"
+  onClick={() => setIsNoteUploadOpen(true)}
+>
+  + Upload New Note
+</button>
+
+            {notesError && (
+  <p className="uploaded-lessons-error" role="alert">
+    {notesError}
+  </p>
+)}
+
+{isLoadingNotes ? (
+  <p className="uploaded-lessons-empty">
+    Loading your notes...
+  </p>
+) : uploadedNotes.length === 0 ? (
+  <p className="uploaded-lessons-empty">
+    You have not uploaded any notes yet.
+  </p>
+) : (
+  <div className="peerlink-notes-list">
+    {uploadedNotes.map((note) => (
+      <div
+        className="peerlink-note-row"
+        key={note.id}
+      >
+        <div className="peerlink-note-file">
+          <span className="peerlink-doc-icon">
+            <UserIcon name="notes" />
+          </span>
+
+          <div>
+            <strong>{note.title}</strong>
+            <p>{note.fileName}</p>
+            <small>
+              {note.subject} · Year {note.academicYear} · Semester {note.semester}
+            </small>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          className="peerlink-download-btn"
+          aria-label={`Download ${note.fileName}`}
+          onClick={() => {
+            window.open(
+              `http://localhost:8080/api/notes/${note.id}/download`,
+              '_blank'
+            )
+          }}
+        >
+          <UserIcon name="download" />
+        </button>
+      </div>
+    ))}
+  </div>
+)}
           </section>
 
-          <section className="peerlink-panel payment-panel">
+          <section
+            id="payments"
+            className="peerlink-panel payment-panel"
+          >
             <h2>Payments Section</h2>
+
             <div className="peerlink-table-wrap">
               <table>
                 <thead>
@@ -343,6 +721,7 @@ function User() {
                     <th>Income</th>
                   </tr>
                 </thead>
+
                 <tbody>
                   {paymentRows.map((row, index) => (
                     <tr key={`${row.date}-${index}`}>
@@ -360,122 +739,41 @@ function User() {
         </div>
       </main>
 
-      {isUploadOpen && (
-        <div className="peerlink-video-modal-backdrop">
-          <section
-            className="peerlink-video-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="peerlink-video-title"
-          >
-            <header className="peerlink-video-dialog-header">
-              <div>
-                <h2 id="peerlink-video-title">Upload a KUPPI video</h2>
-                <p>Add the subject and a short description for your video.</p>
-              </div>
-              <button
-                className="peerlink-video-close"
-                type="button"
-                aria-label="Close upload form"
-                disabled={isUploading}
-                onClick={() => setIsUploadOpen(false)}
-              >
-                ×
-              </button>
-            </header>
-
-            <form className="peerlink-video-form" onSubmit={onVideoSubmit}>
-              <label htmlFor="video-subject">Subject</label>
-              <select id="video-subject" name="subject" required defaultValue="">
-                <option value="" disabled>
-                  Select a subject
-                </option>
-                {videoSubjects.map((subject) => (
-                  <option key={subject} value={subject}>
-                    {subject}
-                  </option>
-                ))}
-              </select>
-
-              <label htmlFor="video-description">Video description</label>
-              <textarea
-                id="video-description"
-                name="description"
-                rows="4"
-                placeholder="Describe what your video covers"
-                maxLength={5000}
-                required
-              />
-
-              <label htmlFor="video-source">Video source</label>
-              <select
-                id="video-source"
-                name="source"
-                value={videoSource}
-                onChange={onVideoSourceChange}
-              >
-                <option value="file">Upload a video file</option>
-                <option value="link">Use a video link</option>
-              </select>
-
-              {videoSource === 'file' ? (
-                <>
-                  <label htmlFor="video-file">Video file (maximum 100 MB)</label>
-                  <input
-                    id="video-file"
-                    name="video"
-                    type="file"
-                    accept="video/*"
-                    required
-                    onChange={onVideoFileChange}
-                  />
-                  {videoFile && (
-                    <small className="peerlink-video-file-info">
-                      {videoFile.name} ({(videoFile.size / (1024 * 1024)).toFixed(1)} MB)
-                    </small>
-                  )}
-                </>
-              ) : (
-                <>
-                  <label htmlFor="video-link">Video link</label>
-                  <input
-                    id="video-link"
-                    name="videoLink"
-                    type="url"
-                    placeholder="https://example.com/your-video"
-                    required
-                  />
-                </>
-              )}
-
-              {uploadError && (
-                <p className="peerlink-video-message error" role="alert">
-                  {uploadError}
-                </p>
-              )}
-              {uploadStatus && (
-                <p className="peerlink-video-message" role="status">
-                  {uploadStatus}
-                </p>
-              )}
-
-              <div className="peerlink-video-form-actions">
-                <button
-                  type="button"
-                  className="secondary"
-                  disabled={isUploading}
-                  onClick={() => setIsUploadOpen(false)}
-                >
-                  Cancel
-                </button>
-                <button type="submit" disabled={isUploading}>
-                  {isUploading ? 'Uploading...' : 'Submit video'}
-                </button>
-              </div>
-            </form>
-          </section>
+      {isNoteUploadOpen && (
+  <div className="peerlink-video-modal-backdrop">
+    <section
+      className="peerlink-video-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="note-upload-title"
+    >
+      <header className="peerlink-video-dialog-header">
+        <div>
+          <h2 id="note-upload-title">Upload Study Notes</h2>
+          <p>Share your study materials with other students.</p>
         </div>
-      )}
+
+        <button
+          type="button"
+          onClick={() => setIsNoteUploadOpen(false)}
+          aria-label="Close upload form"
+        >
+          ×
+        </button>
+      </header>
+
+      <UploadNote
+        onClose={() => setIsNoteUploadOpen(false)}
+        onUploadSuccess={(savedNote) => {
+          setUploadedNotes((previousNotes) => [
+            savedNote,
+            ...previousNotes,
+          ])
+        }}
+      />
+    </section>
+  </div>
+)}
     </div>
   )
 }

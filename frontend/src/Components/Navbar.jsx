@@ -1,3 +1,4 @@
+
 import { Link, useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import '../Pages/Home.css'
@@ -10,11 +11,17 @@ function Navbar() {
 
   async function onLogout() {
     try {
-      await axios.post('http://localhost:8080/api/logout', {}, { withCredentials: true })
+      await axios.post(
+        'http://localhost:8080/api/logout',
+        {},
+        { withCredentials: true }
+      )
+    } catch (error) {
+      console.error('Logout request failed:', error)
+    } finally {
       localStorage.removeItem('peerlinkRole')
-      navigate('/')
-    } catch {
-      window.alert('Could not end your server session. Please try again.')
+      localStorage.removeItem('peerlinkUserId')
+      navigate('/login')
     }
   }
 
@@ -28,9 +35,19 @@ function Navbar() {
         <Link className="home-nav-link" to="/">
           Home
         </Link>
-        <Link className="home-nav-link" to="/courses">
+
+        <Link className="home-nav-link" to="/#learning">
           Courses
         </Link>
+
+        <Link className="home-nav-link" to="/notes">
+          Notes
+        </Link>
+
+        <Link className="home-nav-link" to="/saved-notes">
+          Saved Notes
+        </Link>
+
         <Link className="home-nav-link" to="/#about">
           About
         </Link>
@@ -42,7 +59,12 @@ function Navbar() {
             <Link className="home-login-button" to={accountPath}>
               Account
             </Link>
-            <button className="home-register-link" type="button" onClick={onLogout}>
+
+            <button
+              className="home-register-link"
+              type="button"
+              onClick={onLogout}
+            >
               Logout
             </button>
           </>
@@ -51,6 +73,7 @@ function Navbar() {
             <Link className="home-login-button" to="/login">
               Login
             </Link>
+
             <Link className="home-register-link" to="/register">
               Go to Register
             </Link>

@@ -1,7 +1,9 @@
+
 import { useEffect, useState } from "react";
 import "./Home.css";
 import "./Note.css";
 import Card from "./component";
+import Navbar from "../Components/Navbar";
 
 function SavedNotes() {
   const [savedNotes, setSavedNotes] = useState([]);
@@ -9,14 +11,13 @@ function SavedNotes() {
   const [error, setError] = useState("");
   const [ratingsByNote, setRatingsByNote] = useState({});
 
+  // Fetch saved notes
   useEffect(() => {
     const fetchSavedNotes = async () => {
       try {
         const response = await fetch(
           "http://localhost:8080/api/bookmarks",
-          {
-            credentials: "include"
-          }
+          { credentials: "include" }
         );
 
         if (!response.ok) {
@@ -40,10 +41,10 @@ function SavedNotes() {
 
     fetchSavedNotes();
   }, []);
+
   // Fetch ratings for saved notes
-useEffect(() => {
-  const fetchSavedNoteRatings = async () => {
-    try {
+  useEffect(() => {
+    const fetchSavedNoteRatings = async () => {
       const ratingResults = await Promise.all(
         savedNotes.map(async (note) => {
           try {
@@ -88,16 +89,14 @@ useEffect(() => {
       });
 
       setRatingsByNote(ratingsMap);
-    } catch (error) {
-      console.error("Error fetching saved note ratings:", error);
+    };
+
+    if (savedNotes.length > 0) {
+      fetchSavedNoteRatings();
     }
-  };
+  }, [savedNotes]);
 
-  if (savedNotes.length > 0) {
-    fetchSavedNoteRatings();
-  }
-}, [savedNotes]);
-
+  // Remove a saved note
   const handleRemoveBookmark = async (noteId) => {
     try {
       const response = await fetch(
@@ -112,6 +111,8 @@ useEffect(() => {
         setSavedNotes((previousNotes) =>
           previousNotes.filter((note) => note.id !== noteId)
         );
+      } else if (response.status === 401) {
+        alert("Your session has expired. Please log in again.");
       } else {
         alert("Unable to remove this saved note.");
       }
@@ -123,10 +124,13 @@ useEffect(() => {
 
   return (
     <div className="home-page">
+      <Navbar />
+
       <main>
         <section id="learning">
           <div className="home-hero-copy">
             <div className="container">
+
               <div className="notes-filter-section">
                 <h2>My Saved Notes</h2>
                 <p>
@@ -146,21 +150,26 @@ useEffect(() => {
 
                 {!loading && !error && savedNotes.map((note) => (
                   <Card
-  key={note.id}
-  id={note.id}
-  catagory={note.title}
-  module={note.subject}
-  topic={note.topic}
-  name={note.uploaderName}
-  email={note.uploaderEmail}
-  isSaved={true}
-  onBookmark={handleRemoveBookmark}
-  canDelete={false}
-  averageRating={ratingsByNote[note.id]?.averageRating ?? 0}
-  totalRatings={ratingsByNote[note.id]?.totalRatings ?? 0}
-/>
+                    key={note.id}
+                    id={note.id}
+                    catagory={note.title}
+                    module={note.subject}
+                    topic={note.topic}
+                    name={note.uploaderName}
+                    email={note.uploaderEmail}
+                    isSaved={true}
+                    onBookmark={handleRemoveBookmark}
+                    canDelete={false}
+                    averageRating={
+                      ratingsByNote[note.id]?.averageRating ?? 0
+                    }
+                    totalRatings={
+                      ratingsByNote[note.id]?.totalRatings ?? 0
+                    }
+                  />
                 ))}
               </div>
+
             </div>
           </div>
         </section>

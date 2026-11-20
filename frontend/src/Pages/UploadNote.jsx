@@ -2,7 +2,7 @@
 import { useState } from "react";
 import "./UploadNote.css";
 
-function UploadNote() {
+function UploadNote({ onClose, onUploadSuccess }) {
 
   const [formData, setFormData] = useState({
     title: "",
@@ -106,7 +106,13 @@ const handleSubmit = async (e) => {
     const savedNote = await response.json();
 
     alert("Note and document uploaded successfully!");
+if (onUploadSuccess) {
+  onUploadSuccess(savedNote);
+}
 
+if (onClose) {
+  onClose();
+}
     console.log("Saved note:", savedNote);
 
     // Reset form after successful upload

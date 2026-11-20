@@ -26,5 +26,6 @@ public interface NoteRepository extends JpaRepository<Note, Long> {
         )
         """)
     List<Note> findVisibleNotesForUser(@Param("userId") Long userId);
+    List<Note> findByUploaderId(Long userId);
 }
 

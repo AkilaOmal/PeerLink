@@ -17,8 +17,21 @@ function Login() {
     setIsSubmitting(true)
 
     try {
-      const response = await axios.post('http://localhost:8080/api/login', { email, password })
-      navigate(response.data.role === 'ADMIN' ? '/admin' : '/user')
+      const response = await axios.post(
+  'http://localhost:8080/api/login',
+  {
+    email,
+    password,
+    rememberMe
+  },
+  {
+    withCredentials: true
+  }
+)
+      localStorage.setItem('peerlinkRole', response.data.role)
+localStorage.setItem('peerlinkUserId', response.data.id)
+
+navigate(response.data.role === 'ADMIN' ? '/admin' : '/user')
     } catch (error) {
       if (error.response?.status === 401) {
         setMessage('The email or password is incorrect.')

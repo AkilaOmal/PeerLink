@@ -69,8 +69,8 @@ const [formData, setFormData] = useState({
   visibility: "PUBLIC"
 });
 
-const currentUserId = localStorage.getItem("userId");
-const currentUserRole = localStorage.getItem("userRole");
+const currentUserId = localStorage.getItem("peerlinkUserId");
+const currentUserRole = localStorage.getItem("peerlinkRole");
 
 // Handle changes made to the edit form
 const handleInputChange = (event) => {

@@ -219,3 +219,23 @@ h2{
 .card-rating span:last-child {
   color: #777;
 }
+/* Note uploader information */
+.note-uploader-info {
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 8px;
+  border-left: 3px solid #8b5cf6;
+}
+
+.note-uploader-info p {
+  margin: 4px 0;
+  font-size: 13px;
+  color: #b8b8c8;
+  overflow-wrap: anywhere;
+}
+
+.note-uploader-info strong {
+  color: #ffffff;
+  font-weight: 600;
+}

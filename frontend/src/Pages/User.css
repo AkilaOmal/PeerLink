@@ -811,3 +811,6 @@
     padding: 8px 6px;
   }
 }
+.peerlink-panel {
+  scroll-margin-top: 100px;
+}
