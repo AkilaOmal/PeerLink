@@ -1,7 +1,20 @@
-import { Link, useNavigate } from 'react-router-dom'
-import axios from 'axios'
+import { Link } from 'react-router-dom'
 import './Home.css'
 import './User.css'
+
+const maxVideoSize = 100 * 1024 * 1024
+
+const videoSubjects = [
+  'Computer Science',
+  'Software Engineering',
+  'Information Systems',
+  'Object-Oriented Programming (OOP)',
+  'Data Structures and Algorithms',
+  'Database Systems',
+  'Computer Networks',
+  'Web Development',
+  'Other',
+]
 
 const sidebarItems = [
   { label: 'Profile', icon: 'profile', active: true },
@@ -19,15 +32,6 @@ const notificationItems = [
   { label: 'Payment Update', meta: '5 days ago' },
 ]
 
-const courseCards = [
-  { title: 'Learn the Learning Course', progress: 20 },
-  { title: 'Learn the Learning Course', progress: 50 },
-  { title: 'How to Train Online Learning', progress: 50 },
-  { title: 'How to Train Online Learning', progress: 50 },
-  { title: 'How to Train Online Learning', progress: 50 },
-  { title: 'How to Train Online Learning', progress: 50 },
-]
-
 const paymentRows = [
   { date: 'Jul 17, 2023 10:30 AM', instructor: 'Khan Heorat', category: 'Category', quantity: '3,500', income: '$1,250.40' },
   { date: 'Jul 17, 2023 10:30 AM', instructor: 'Nick Jorkev', category: 'Co-serting', quantity: '3,500', income: '$250.40' },
@@ -38,6 +42,13 @@ const paymentRows = [
 ]
 
 const notesList = ['File.m1', 'Document #2', 'File.m3', 'Document #2', 'File.m5', 'Lecture Notes']
+
+function formatLessonDate(value) {
+  const date = new Date(value)
+  return Number.isNaN(date.getTime())
+    ? 'Recently uploaded'
+    : date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+}
 
 function UserIcon({ name }) {
   const common = {
@@ -132,55 +143,9 @@ function UserIcon({ name }) {
 }
 
 function User() {
-    const navigate = useNavigate();
-      const handleLogout = async () => {
-    try {
-      await axios.post(
-        "http://localhost:8080/api/logout",
-        {},
-        { withCredentials: true }
-      );
-
-      // Clear saved login information
-      localStorage.removeItem("userId");
-      localStorage.removeItem("userRole");
-
-      // Return to Login page
-      navigate("/login");
-
-    } catch (error) {
-      console.error("Logout error:", error);
-      alert("Unable to log out. Please try again.");
-    }
-  };
   return (
     <div className="peerlink-user-page">
-      <header className="home-header">
-        <Link className="home-brand" to="/" aria-label="PeerLink home">
-          Peer<span>Link</span>
-        </Link>
-
-        <nav className="home-nav" aria-label="Main navigation">
-          <Link className="home-nav-link" to="/">
-            Home
-          </Link>
-          <Link className="home-nav-link" to="/#learning">
-            Courses
-          </Link>
-          <Link className="home-nav-link" to="/#about">
-            About
-          </Link>
-        </nav>
-
-        <div className="home-header-actions">
-          <Link className="home-login-button" to="/login">
-            Login
-          </Link>
-          <Link className="home-register-link" to="/register">
-            Go to Register
-          </Link>
-        </div>
-      </header>
+      <Navbar />
 
       <main className="peerlink-user-main">
         <h1 className="peerlink-page-title">User Dashboard</h1>
@@ -189,31 +154,17 @@ function User() {
           <aside className="peerlink-sidebar">
             <nav className="peerlink-sidebar-nav">
               {sidebarItems.map((item) => (
-  item.label === 'Logout' ? (
-    <button
-      key={item.label}
-      type="button"
-      onClick={handleLogout}
-      className="peerlink-sidebar-item"
-    >
-      <span className="peerlink-sidebar-icon">
-        <UserIcon name={item.icon} />
-      </span>
-      <span>{item.label}</span>
-    </button>
-  ) : (
-    <Link
-      key={item.label}
-      to={item.label === 'Uploaded Notes' ? '/upload-notes' : '#'}
-      className={`peerlink-sidebar-item${item.active ? ' active' : ''}`}
-    >
-      <span className="peerlink-sidebar-icon">
-        <UserIcon name={item.icon} />
-      </span>
-      <span>{item.label}</span>
-    </Link>
-  )
-))}
+                <button
+                  key={item.label}
+                  type="button"
+                  className={`peerlink-sidebar-item${item.active ? ' active' : ''}`}
+                >
+                  <span className="peerlink-sidebar-icon">
+                    <UserIcon name={item.icon} />
+                  </span>
+                  <span>{item.label}</span>
+                </button>
+              ))}
             </nav>
 
             <div className="peerlink-notification-box">
@@ -242,8 +193,19 @@ function User() {
               <div className="peerlink-upload-icon">
                 <UserIcon name="upload" />
               </div>
-              <p>Drag &amp; drop your video here</p>
-              <button type="button">Choose Video</button>
+              <p> Upload your KUPPI video here</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setUploadError('')
+                  setUploadStatus('')
+                  setVideoSource('file')
+                  setVideoFile(null)
+                  setIsUploadOpen(true)
+                }}
+              >
+                Upload Video
+              </button>
             </div>
           </aside>
 
@@ -253,8 +215,8 @@ function User() {
                 <UserIcon name="profile" />
               </div>
               <div className="peerlink-profile-copy">
-                <h2>Khan Heorat</h2>
-                <p>user@mya.com</p>
+                <h2>{userProfile?.firstName || (profileError ? 'Profile unavailable' : 'Loading profile...')}</h2>
+                <p>{userProfile?.email || (profileError && 'Could not load your profile.')}</p>
               </div>
             </div>
 
@@ -268,7 +230,7 @@ function User() {
                 <span>Followers</span>
               </div>
               <div>
-                <strong>0</strong>
+                <strong>{enrolledCourses.length}</strong>
                 <span>Course</span>
               </div>
             </div>
@@ -276,20 +238,77 @@ function User() {
 
           <section className="peerlink-panel course-panel">
             <h2>Enrolled Courses</h2>
-            <div className="peerlink-course-grid">
-              {courseCards.map((course, index) => (
-                <div className="peerlink-course-item" key={`${course.title}-${index}`}>
-                  <div className="peerlink-course-title">{course.title}</div>
-                  <div className="peerlink-progress-label">
-                    <span>Progress</span>
-                    <span>{course.progress}%</span>
+            {enrolledCoursesError ? (
+              <p className="uploaded-lessons-error" role="alert">
+                {enrolledCoursesError}
+              </p>
+            ) : isLoadingEnrolledCourses ? (
+              <p className="uploaded-lessons-empty">Loading your courses...</p>
+            ) : enrolledCourses.length === 0 ? (
+              <p className="uploaded-lessons-empty">You have not enrolled in any courses yet.</p>
+            ) : (
+              <div className="peerlink-course-grid">
+                {enrolledCourses.map((course) => (
+                  <div className="peerlink-course-item" key={course.id}>
+                    <span className="peerlink-course-subject">{course.subject}</span>
+                    <div className="peerlink-course-title">
+                      {course.originalFileName || course.subject}
+                    </div>
+                    <p className="peerlink-enrolled-description">{course.description}</p>
+                    <button
+                      type="button"
+                      className="peerlink-remove-course"
+                      onClick={() => removeEnrolledCourse(course.id)}
+                    >
+                      Remove Course
+                    </button>
                   </div>
-                  <div className="peerlink-progress-track">
-                    <span style={{ width: `${course.progress}%` }} />
-                  </div>
-                </div>
-              ))}
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="peerlink-panel uploaded-lessons-panel">
+            <div className="uploaded-lessons-heading">
+              <h2>Uploaded Lessons</h2>
+              {!isLoadingLessons && <span>{uploadedLessons.length}</span>}
             </div>
+
+            {lessonsError && (
+              <p className="uploaded-lessons-error" role="alert">
+                {lessonsError}
+              </p>
+            )}
+            {isLoadingLessons ? (
+              <p className="uploaded-lessons-empty">Loading your lessons...</p>
+            ) : uploadedLessons.length === 0 ? (
+              <p className="uploaded-lessons-empty">You have not uploaded any lessons yet.</p>
+            ) : (
+              <div className="uploaded-lessons-list">
+                {uploadedLessons.map((lesson) => (
+                  <article className="uploaded-lesson-row" key={lesson.id}>
+                    <div className="uploaded-lesson-info">
+                      <span className="uploaded-lesson-subject">{lesson.subject}</span>
+                      <h3>{lesson.originalFileName || lesson.subject}</h3>
+                      <p>{lesson.description}</p>
+                      <small>
+                        {lesson.source === 'file' ? 'Video file' : 'Video link'}
+                        {' · '}
+                        {formatLessonDate(lesson.uploadedAt)}
+                      </small>
+                    </div>
+                    <button
+                      type="button"
+                      className="uploaded-lesson-delete"
+                      disabled={deletingLessonId !== null}
+                      onClick={() => onDeleteLesson(lesson)}
+                    >
+                      {deletingLessonId === lesson.id ? 'Deleting...' : 'Delete'}
+                    </button>
+                  </article>
+                ))}
+              </div>
+            )}
           </section>
 
           <section className="peerlink-panel notes-panel">
@@ -340,6 +359,123 @@ function User() {
           </section>
         </div>
       </main>
+
+      {isUploadOpen && (
+        <div className="peerlink-video-modal-backdrop">
+          <section
+            className="peerlink-video-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="peerlink-video-title"
+          >
+            <header className="peerlink-video-dialog-header">
+              <div>
+                <h2 id="peerlink-video-title">Upload a KUPPI video</h2>
+                <p>Add the subject and a short description for your video.</p>
+              </div>
+              <button
+                className="peerlink-video-close"
+                type="button"
+                aria-label="Close upload form"
+                disabled={isUploading}
+                onClick={() => setIsUploadOpen(false)}
+              >
+                ×
+              </button>
+            </header>
+
+            <form className="peerlink-video-form" onSubmit={onVideoSubmit}>
+              <label htmlFor="video-subject">Subject</label>
+              <select id="video-subject" name="subject" required defaultValue="">
+                <option value="" disabled>
+                  Select a subject
+                </option>
+                {videoSubjects.map((subject) => (
+                  <option key={subject} value={subject}>
+                    {subject}
+                  </option>
+                ))}
+              </select>
+
+              <label htmlFor="video-description">Video description</label>
+              <textarea
+                id="video-description"
+                name="description"
+                rows="4"
+                placeholder="Describe what your video covers"
+                maxLength={5000}
+                required
+              />
+
+              <label htmlFor="video-source">Video source</label>
+              <select
+                id="video-source"
+                name="source"
+                value={videoSource}
+                onChange={onVideoSourceChange}
+              >
+                <option value="file">Upload a video file</option>
+                <option value="link">Use a video link</option>
+              </select>
+
+              {videoSource === 'file' ? (
+                <>
+                  <label htmlFor="video-file">Video file (maximum 100 MB)</label>
+                  <input
+                    id="video-file"
+                    name="video"
+                    type="file"
+                    accept="video/*"
+                    required
+                    onChange={onVideoFileChange}
+                  />
+                  {videoFile && (
+                    <small className="peerlink-video-file-info">
+                      {videoFile.name} ({(videoFile.size / (1024 * 1024)).toFixed(1)} MB)
+                    </small>
+                  )}
+                </>
+              ) : (
+                <>
+                  <label htmlFor="video-link">Video link</label>
+                  <input
+                    id="video-link"
+                    name="videoLink"
+                    type="url"
+                    placeholder="https://example.com/your-video"
+                    required
+                  />
+                </>
+              )}
+
+              {uploadError && (
+                <p className="peerlink-video-message error" role="alert">
+                  {uploadError}
+                </p>
+              )}
+              {uploadStatus && (
+                <p className="peerlink-video-message" role="status">
+                  {uploadStatus}
+                </p>
+              )}
+
+              <div className="peerlink-video-form-actions">
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={isUploading}
+                  onClick={() => setIsUploadOpen(false)}
+                >
+                  Cancel
+                </button>
+                <button type="submit" disabled={isUploading}>
+                  {isUploading ? 'Uploading...' : 'Submit video'}
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
     </div>
   )
 }
