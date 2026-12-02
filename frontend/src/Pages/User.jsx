@@ -177,6 +177,7 @@ const [notesError, setNotesError] = useState('')
   const [isUploadOpen, setIsUploadOpen] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
   const [videoSource, setVideoSource] = useState('file')
+  const [videoPricing, setVideoPricing] = useState('free')
   const [videoFile, setVideoFile] = useState(null)
   const [uploadError, setUploadError] = useState('')
   const [uploadStatus, setUploadStatus] = useState('')
@@ -348,6 +349,10 @@ axios.get('http://localhost:8080/api/notes/mine', {
 
     const formElement = event.currentTarget
     const formData = new FormData(formElement)
+    formData.set('pricingType', videoPricing)
+    if (videoPricing === 'free') {
+      formData.delete('price')
+    }
 
     if (videoSource === 'file') {
       if (!videoFile) {
@@ -390,6 +395,7 @@ axios.get('http://localhost:8080/api/notes/mine', {
 
       formElement.reset()
       setVideoSource('file')
+      setVideoPricing('free')
       setVideoFile(null)
     } catch (error) {
       console.error('Video upload error:', error)
@@ -519,6 +525,7 @@ axios.get('http://localhost:8080/api/notes/mine', {
                   setUploadError('')
                   setUploadStatus('')
                   setVideoSource('file')
+                  setVideoPricing('free')
                   setVideoFile(null)
                   setIsUploadOpen(true)
                 }}
@@ -832,6 +839,32 @@ axios.get('http://localhost:8080/api/notes/mine', {
                 <option value="file">Upload a video file</option>
                 <option value="link">Share a video link</option>
               </select>
+
+              <label htmlFor="video-pricing">Course price</label>
+              <select
+                id="video-pricing"
+                name="pricingType"
+                value={videoPricing}
+                onChange={(event) => setVideoPricing(event.target.value)}
+              >
+                <option value="free">Free</option>
+                <option value="paid">Paid</option>
+              </select>
+              {videoPricing === 'paid' && (
+                <>
+                  <label htmlFor="video-price">Price (USD)</label>
+                  <input
+                    id="video-price"
+                    name="price"
+                    type="number"
+                    min="0.01"
+                    max="99999999.99"
+                    step="0.01"
+                    placeholder="9.99"
+                    required
+                  />
+                </>
+              )}
 
               {videoSource === 'file' ? (
                 <>

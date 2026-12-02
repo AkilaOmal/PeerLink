@@ -17,6 +17,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.UUID;
@@ -105,6 +106,7 @@ class VideoUploadIntegrationTests {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.source").value("file"))
                 .andExpect(jsonPath("$.subject").value("Computer Science"))
+                .andExpect(jsonPath("$.price").value(0.0))
                 .andReturn();
 
         VideoModel savedVideo = videoRepository.findAll().stream()
@@ -161,7 +163,42 @@ class VideoUploadIntegrationTests {
                         .session(session))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.source").value("link"))
-                .andExpect(jsonPath("$.videoLink").value("https://example.com/lecture"));
+                .andExpect(jsonPath("$.videoLink").value("https://example.com/lecture"))
+                .andExpect(jsonPath("$.price").value(0.0));
+    }
+
+    @Test
+    void authenticatedUserCanUploadPaidCourseWithPrice() throws Exception {
+        mockMvc.perform(multipart("/api/videos")
+                        .param("subject", "Software Engineering")
+                        .param("description", "Paid architecture lecture")
+                        .param("source", "link")
+                        .param("videoLink", "https://example.com/paid-lecture")
+                        .param("pricingType", "paid")
+                        .param("price", "12.50")
+                        .session(session))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.price").value(12.5));
+
+        VideoModel savedVideo = videoRepository.findAll().stream()
+                .filter(video -> video.getUploadedBy().getId().equals(testUser.getId()))
+                .findFirst()
+                .orElseThrow();
+        assertEquals(0, savedVideo.getPrice().compareTo(new BigDecimal("12.50")));
+    }
+
+    @Test
+    void paidCourseRequiresPositivePrice() throws Exception {
+        mockMvc.perform(multipart("/api/videos")
+                        .param("subject", "Software Engineering")
+                        .param("description", "Invalid paid lecture")
+                        .param("source", "link")
+                        .param("videoLink", "https://example.com/invalid-paid-lecture")
+                        .param("pricingType", "paid")
+                        .param("price", "0")
+                        .session(session))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Enter a price greater than zero for paid courses."));
     }
 
     @Test

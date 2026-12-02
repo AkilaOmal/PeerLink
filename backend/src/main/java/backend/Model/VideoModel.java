@@ -5,6 +5,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
@@ -34,6 +35,9 @@ public class VideoModel {
 
     @Column(name = "video_link", length = 2048)
     private String videoLink;
+
+    @Column(name = "price", precision = 10, scale = 2)
+    private BigDecimal price = BigDecimal.ZERO;
 
     @Column(name = "content_type", length = 100)
     private String contentType;
