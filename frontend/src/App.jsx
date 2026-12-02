@@ -9,6 +9,7 @@ import Login from './Pages/Login'
 import Register from './Pages/Register'
 import Admin from './Pages/Admin'
 import User from './Pages/User'
+import Course from './Pages/Course'
 import Note from './Pages/Note'
 import SavedNotes from './Pages/SavedNotes'
 import NoteDetails from './Pages/NoteDetails'
@@ -59,6 +60,7 @@ function App() {
       <Route path="/register" element={<Register />} />
       <Route path="/admin" element={<Admin />} />
       <Route path="/user" element={<User />} />
+      <Route path="/courses" element={<Course />} />
       <Route path="/notes" element={<Note />} />
       <Route path="/saved-notes" element={<SavedNotes />} />
       <Route path="/notes/:id" element={<NoteDetails />} />

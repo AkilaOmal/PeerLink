@@ -99,7 +99,7 @@ function Home() {
 
           <div className="home-footer-column">
             <h2>Explore</h2>
-            <a href="#learning">Courses</a>
+            <Link to="/courses">Courses</Link>
             <a href="#learning">Find a mentor</a>
             <Link to="/register">Join PeerLink</Link>
           </div>
