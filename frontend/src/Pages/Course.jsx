@@ -11,16 +11,39 @@ function formatUploadDate(value) {
     : date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
+function getCoursePrice(video) {
+  if (video.price === null || video.price === undefined || video.price === '') {
+    return null
+  }
+
+  const price = Number(video.price)
+  return Number.isFinite(price) && price >= 0 ? price : null
+}
+
+function isPaidCourse(video) {
+  const price = getCoursePrice(video)
+  return price !== null && price > 0
+}
+
+function formatCoursePrice(price) {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+  }).format(Number(price))
+}
+
 function Course() {
   const [videos, setVideos] = useState([])
   const [activeSubject, setActiveSubject] = useState('All subjects')
   const [isLoading, setIsLoading] = useState(true)
   const [errorMessage, setErrorMessage] = useState('')
   const [selectedVideo, setSelectedVideo] = useState(null)
+  const [courseToPurchase, setCourseToPurchase] = useState(null)
+  const [paymentNotice, setPaymentNotice] = useState('')
   const [enrolledVideoIds, setEnrolledVideoIds] = useState(() => {
     try {
       const savedIds = JSON.parse(localStorage.getItem('peerlinkEnrolledVideos') || '[]')
-      return new Set(savedIds)
+      return new Set(savedIds.map(String))
     } catch {
       return new Set()
     }
@@ -35,15 +58,48 @@ function Course() {
   function toggleEnrollment(videoId) {
     setEnrolledVideoIds((currentIds) => {
       const nextIds = new Set(currentIds)
-      if (nextIds.has(videoId)) {
-        nextIds.delete(videoId)
+      const normalizedId = String(videoId)
+      if (nextIds.has(normalizedId)) {
+        nextIds.delete(normalizedId)
       } else {
-        nextIds.add(videoId)
+        nextIds.add(normalizedId)
       }
       localStorage.setItem('peerlinkEnrolledVideos', JSON.stringify([...nextIds]))
       window.dispatchEvent(new Event('peerlink-enrollment-change'))
       return nextIds
     })
+  }
+
+  function isEnrolled(videoId) {
+    return enrolledVideoIds.has(String(videoId))
+  }
+
+  function requestEnrollment(video) {
+    if (isEnrolled(video.id)) {
+      toggleEnrollment(video.id)
+    } else if (getCoursePrice(video) === null) {
+      return
+    } else if (isPaidCourse(video)) {
+      setPaymentNotice('')
+      setCourseToPurchase(video)
+    } else {
+      toggleEnrollment(video.id)
+    }
+  }
+
+  function completeDemoPayment() {
+    if (!courseToPurchase) return
+
+    const purchasedCourse = courseToPurchase
+    setEnrolledVideoIds((currentIds) => {
+      const nextIds = new Set(currentIds)
+      nextIds.add(String(purchasedCourse.id))
+      localStorage.setItem('peerlinkEnrolledVideos', JSON.stringify([...nextIds]))
+      window.dispatchEvent(new Event('peerlink-enrollment-change'))
+      return nextIds
+    })
+    setPaymentNotice(`Demo payment complete. You are enrolled in ${purchasedCourse.subject}.`)
+    setCourseToPurchase(null)
   }
 
   useEffect(() => {
@@ -105,6 +161,11 @@ function Course() {
             {uploadNotice}
           </p>
         )}
+        {paymentNotice && (
+          <p className="course-catalog-notice" role="status">
+            {paymentNotice}
+          </p>
+        )}
 
         {!isLoading && videos.length > 0 && (
           <nav className="course-subject-filters" aria-label="Filter courses by subject">
@@ -155,6 +216,19 @@ function Course() {
 
                 <span className="course-card-content">
                   <span className="course-card-subject">{video.subject}</span>
+                  <span className={`course-card-price ${
+                    getCoursePrice(video) === null
+                      ? 'unavailable'
+                      : isPaidCourse(video)
+                        ? 'paid'
+                        : 'free'
+                  }`}>
+                    {getCoursePrice(video) === null
+                      ? 'Price unavailable'
+                      : isPaidCourse(video)
+                        ? formatCoursePrice(video.price)
+                        : 'Free'}
+                  </span>
                   <span className="course-card-title">{video.originalFileName || video.subject}</span>
                   <span className="course-card-description">{video.description}</span>
                   <span className="course-card-meta">
@@ -165,12 +239,19 @@ function Course() {
               </button>
               {isStudent && (
                 <button
-                  className={`course-card-enroll ${enrolledVideoIds.has(video.id) ? 'enrolled' : ''}`}
+                  className={`course-card-enroll ${isEnrolled(video.id) ? 'enrolled' : ''}`}
                   type="button"
-                  onClick={() => toggleEnrollment(video.id)}
-                  aria-pressed={enrolledVideoIds.has(video.id)}
+                  onClick={() => requestEnrollment(video)}
+                  aria-pressed={isEnrolled(video.id)}
+                  disabled={getCoursePrice(video) === null}
                 >
-                  {enrolledVideoIds.has(video.id) ? 'Enrolled' : 'Enroll'}
+                  {getCoursePrice(video) === null
+                    ? 'Price unavailable'
+                    : isEnrolled(video.id)
+                      ? 'Enrolled'
+                    : isPaidCourse(video)
+                      ? `Buy & enroll ${formatCoursePrice(video.price)}`
+                      : 'Enroll'}
                 </button>
               )}
             </div>
@@ -204,7 +285,27 @@ function Course() {
               </button>
             </header>
 
-            {selectedVideo.source === 'file' ? (
+            {isStudent && getCoursePrice(selectedVideo) === null ? (
+              <div className="course-detail-paywall">
+                <p>Pricing information is unavailable. You can’t enroll until the course price can be verified.</p>
+              </div>
+            ) : isStudent && isPaidCourse(selectedVideo) && !isEnrolled(selectedVideo.id) ? (
+              <div className="course-detail-paywall">
+                <p>
+                  This is a paid course ({formatCoursePrice(selectedVideo.price)}).
+                  Complete the demo card checkout to enroll and access the lesson.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCourseToPurchase(selectedVideo)
+                    setSelectedVideo(null)
+                  }}
+                >
+                  Continue to demo checkout
+                </button>
+              </div>
+            ) : selectedVideo.source === 'file' ? (
               <video
                 className="course-detail-player"
                 controls
@@ -226,12 +327,77 @@ function Course() {
             <div className="course-detail-information">
               <h3>About this video</h3>
               <p>{selectedVideo.description}</p>
+              <p className={`course-card-price ${
+                getCoursePrice(selectedVideo) === null
+                  ? 'unavailable'
+                  : isPaidCourse(selectedVideo)
+                    ? 'paid'
+                    : 'free'
+              }`}>
+                {getCoursePrice(selectedVideo) === null
+                  ? 'Price unavailable'
+                  : isPaidCourse(selectedVideo)
+                    ? `Price: ${formatCoursePrice(selectedVideo.price)}`
+                    : 'Free course'}
+              </p>
               <div>
                 <span>{selectedVideo.source === 'file' ? 'Uploaded video' : 'External video link'}</span>
                 <time dateTime={selectedVideo.uploadedAt}>
                   Uploaded {formatUploadDate(selectedVideo.uploadedAt)}
                 </time>
               </div>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {courseToPurchase && (
+        <div className="course-checkout-backdrop">
+          <section
+            className="course-checkout-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="course-checkout-title"
+          >
+            <header className="course-detail-header">
+              <div>
+                <span className="course-card-subject">DEMO CHECKOUT</span>
+                <h2 id="course-checkout-title">Complete enrollment</h2>
+              </div>
+              <button
+                type="button"
+                className="course-detail-close"
+                aria-label="Close checkout"
+                onClick={() => setCourseToPurchase(null)}
+              >
+                ×
+              </button>
+            </header>
+
+            <p className="course-checkout-course">
+              {courseToPurchase.originalFileName || courseToPurchase.subject}
+            </p>
+            <p className="course-checkout-notice">
+              Demo only: this simulates a card payment. No real payment is processed.
+            </p>
+            <div className="course-checkout-card" aria-label="Demo card payment method">
+              <span>Card payment</span>
+              <strong>Visa ···· 4242</strong>
+            </div>
+            <p className="course-checkout-total">
+              Total <strong>{formatCoursePrice(courseToPurchase.price)}</strong>
+            </p>
+            <div className="course-checkout-actions">
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => setCourseToPurchase(null)}
+              >
+                Cancel
+              </button>
+              <button type="button" onClick={completeDemoPayment}>
+                Pay and enroll
+              </button>
             </div>
           </section>
         </div>

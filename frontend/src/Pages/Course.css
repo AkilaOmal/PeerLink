@@ -213,6 +213,31 @@
   white-space: nowrap;
 }
 
+.course-card-price {
+  width: fit-content;
+  margin: 9px 0 0;
+  padding: 4px 9px;
+  display: inline-flex;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 750;
+}
+
+.course-card-price.free {
+  color: #246340;
+  background: #edf8f0;
+}
+
+.course-card-price.paid {
+  color: #5e37b2;
+  background: #f2edfc;
+}
+
+.course-card-price.unavailable {
+  color: #6a6871;
+  background: #f1f0f3;
+}
+
 .course-card-description {
   min-height: 42px;
   margin: 0;
@@ -257,6 +282,13 @@
   border-color: #246340;
   color: #fff;
   background: #246340;
+}
+
+.course-card-enroll:disabled {
+  border-color: #d6d3dc;
+  color: #77727f;
+  background: #f1f0f3;
+  cursor: not-allowed;
 }
 
 .course-detail-backdrop {
@@ -342,6 +374,121 @@
   font-size: 0.9rem;
   font-weight: 700;
   text-decoration: none;
+}
+
+.course-detail-paywall {
+  min-height: 220px;
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  border-radius: 9px;
+  color: #4a4652;
+  background: #f6f3fb;
+  text-align: center;
+}
+
+.course-detail-paywall p {
+  max-width: 520px;
+  margin: 0;
+  line-height: 1.6;
+}
+
+.course-detail-paywall button,
+.course-checkout-actions button {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 8px;
+  color: #fff;
+  background: #7048c7;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.course-detail-paywall button:hover,
+.course-checkout-actions button:hover {
+  background: #5e37b2;
+}
+
+.course-checkout-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  padding: 20px;
+  display: grid;
+  place-items: center;
+  background: rgb(25 22 35 / 62%);
+}
+
+.course-checkout-dialog {
+  width: min(460px, 100%);
+  padding: 22px;
+  border: 1px solid #e8e5ee;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 24px 70px rgb(22 18 34 / 30%);
+}
+
+.course-checkout-course {
+  margin: 0 0 12px;
+  color: #302c3a;
+  font-weight: 700;
+}
+
+.course-checkout-notice {
+  margin: 0 0 16px;
+  color: #706c78;
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.course-checkout-card {
+  padding: 14px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid #e8e5ee;
+  border-radius: 9px;
+  color: #4a4652;
+  background: #faf9fc;
+  font-size: 0.9rem;
+}
+
+.course-checkout-card strong {
+  color: #302c3a;
+}
+
+.course-checkout-total {
+  margin: 18px 0;
+  display: flex;
+  justify-content: space-between;
+  color: #4a4652;
+}
+
+.course-checkout-total strong {
+  color: #302c3a;
+  font-size: 1.05rem;
+}
+
+.course-checkout-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.course-checkout-actions button.secondary {
+  border: 1px solid #dcd8e4;
+  color: #4a4652;
+  background: #fff;
+}
+
+.course-checkout-actions button.secondary:hover {
+  background: #f5f3f8;
 }
 
 .course-detail-information {
