@@ -104,7 +104,7 @@ public class NoteRequestController {
         }
 
         List<NoteRequestResponse> requests =
-                noteRequestService.getOpenRequests(userId)
+                noteRequestService.getOpenRequests(user)
                         .stream()
                         .map(request -> new NoteRequestResponse(
                                 request,

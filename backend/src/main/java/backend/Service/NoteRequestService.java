@@ -3,17 +3,20 @@ package backend.Service;
 
 import backend.Model.NoteRequest;
 import backend.Model.UserModel;
+import backend.Model.RequestReaction;
+import backend.Model.Note;
 import backend.Repository.NoteRequestRepository;
+import backend.Repository.RequestReactionRepository;
+
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import backend.Model.RequestReaction;
-import backend.Repository.RequestReactionRepository;
-import backend.Model.Note;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.Objects;
-import org.springframework.transaction.annotation.Transactional;
+import java.util.Optional;
+
 @Service
 public class NoteRequestService {
 
@@ -32,55 +35,53 @@ public class NoteRequestService {
     }
 
     // Create a new note request
-    public NoteRequest createRequest(NoteRequest request, UserModel requester) {
+    public NoteRequest createRequest(NoteRequest request, UserModel user) {
 
-        request.setRequester(requester);
+        request.setRequester(user);
         request.setStatus("OPEN");
 
         return noteRequestRepository.save(request);
     }
 
-    // Retrieve all open requests
-    public List<NoteRequest> getOpenRequests(Long currentUserId) {
+    // Get open requests belonging to other users
+    public List<NoteRequest> getOpenRequests(UserModel currentUser) {
 
         return noteRequestRepository
                 .findByStatusAndRequester_IdNotOrderByCreatedAtDesc(
                         "OPEN",
-                        currentUserId
+                        currentUser.getId()
                 );
     }
 
-    // Retrieve requests created by a particular user
-    public List<NoteRequest> getMyRequests(UserModel requester) {
+    // Get requests created by the logged-in user
+    public List<NoteRequest> getMyRequests(UserModel user) {
+
         return noteRequestRepository
-                .findByRequesterOrderByCreatedAtDesc(requester);
+                .findByRequesterOrderByCreatedAtDesc(user);
     }
 
-    // Find a request by ID
+    // Get a request using its ID
     public NoteRequest getRequestById(Long id) {
+
         return noteRequestRepository.findById(id).orElse(null);
     }
-    // Add a reaction to a note request
+
+    // Add a reaction to a request
     public boolean addReaction(NoteRequest request, UserModel user) {
 
-        if (request == null || user == null) {
+        if (request == null || !"OPEN".equals(request.getStatus())) {
             return false;
         }
 
-        if (!"OPEN".equalsIgnoreCase(request.getStatus())) {
+        // Request creators cannot react to their own requests.
+        if (request.getRequester().getId().equals(user.getId())) {
             return false;
         }
 
-        // Prevent the request creator from reacting to their own request
-        if (request.getRequester() != null
-                && request.getRequester().getId().equals(user.getId())) {
-            return false;
-        }
+        Optional<RequestReaction> existingReaction =
+                reactionRepository.findByNoteRequestAndUser(request, user);
 
-        // Prevent duplicate reactions
-        if (reactionRepository
-                .findByNoteRequestAndUser(request, user)
-                .isPresent()) {
+        if (existingReaction.isPresent()) {
             return false;
         }
 
@@ -90,31 +91,33 @@ public class NoteRequestService {
 
         return true;
     }
-    // Remove a user's reaction from a note request
+
+    // Remove a reaction from a request
     public boolean removeReaction(NoteRequest request, UserModel user) {
 
         if (request == null) {
             return false;
         }
 
-        RequestReaction reaction = reactionRepository
-                .findByNoteRequestAndUser(request, user)
-                .orElse(null);
+        Optional<RequestReaction> existingReaction =
+                reactionRepository.findByNoteRequestAndUser(request, user);
 
-        if (reaction == null) {
+        if (existingReaction.isEmpty()) {
             return false;
         }
 
-        reactionRepository.delete(reaction);
+        reactionRepository.deleteByNoteRequestAndUser(request, user);
 
         return true;
     }
-    // Get the total number of reactions for a request
+
+    // Get the number of reactions
     public long getReactionCount(NoteRequest request) {
 
         return reactionRepository.countByNoteRequest(request);
     }
-    // Check whether a particular user has reacted to a request
+
+    // Check whether a user has reacted
     public boolean hasUserReacted(NoteRequest request, UserModel user) {
 
         return reactionRepository
@@ -122,7 +125,8 @@ public class NoteRequestService {
                 .isPresent();
     }
 
-    // Fulfil a request and notify its creator and interested students
+    // Fulfil a request and notify relevant users
+    @Transactional
     public boolean fulfilRequest(
             NoteRequest request,
             Note uploadedNote,
@@ -132,33 +136,35 @@ public class NoteRequestService {
             return false;
         }
 
-        // Change request status
+        // Update request status
         request.setStatus("FULFILLED");
         noteRequestRepository.save(request);
 
-        // Use a Set to prevent duplicate notifications
+        // Prevent duplicate notifications
         Set<Long> notifiedUserIds = new HashSet<>();
 
-        // Notify the original requester
         UserModel requester = request.getRequester();
 
+        // Notify the original requester
         if (requester != null) {
+
             notifiedUserIds.add(requester.getId());
 
             if (!requester.getId().equals(uploader.getId())) {
-                notificationService.createNotification(
+
+                notificationService.createRequestNotification(
                         requester,
                         uploader,
                         "REQUEST_FULFILLED",
                         uploader.getFirstName()
                                 + " uploaded a note for your request: "
                                 + request.getTitle(),
-                        uploadedNote
+                        request
                 );
             }
         }
 
-        // Notify everyone who reacted
+        // Get users who currently reacted to this request
         List<RequestReaction> reactions =
                 reactionRepository.findByNoteRequest(request);
 
@@ -170,52 +176,71 @@ public class NoteRequestService {
                 continue;
             }
 
-            // Prevent duplicate notifications
+            // Skip duplicate recipients
             if (!notifiedUserIds.add(interestedUser.getId())) {
                 continue;
             }
 
-            // Don't notify the uploader
+            // Do not notify the uploader
             if (interestedUser.getId().equals(uploader.getId())) {
                 continue;
             }
 
-            notificationService.createNotification(
+            notificationService.createRequestNotification(
                     interestedUser,
                     uploader,
                     "REQUEST_FULFILLED",
                     uploader.getFirstName()
                             + " uploaded a note for a request you reacted to: "
                             + request.getTitle(),
-                    uploadedNote
+                    request
             );
         }
 
         return true;
     }
+
+    // Automatically fulfil matching open requests
     @Transactional
-
-    public int fulfilMatchingRequests(Note uploadedNote, UserModel uploader) {
-
-        if (uploadedNote == null || uploader == null) {
-            return 0;
-        }
+    public int fulfilMatchingRequests(
+            Note uploadedNote,
+            UserModel uploader) {
 
         List<NoteRequest> openRequests =
-                noteRequestRepository.findByStatusOrderByCreatedAtDesc("OPEN");
+                noteRequestRepository
+                        .findByStatusOrderByCreatedAtDesc("OPEN");
 
         int fulfilledCount = 0;
 
         for (NoteRequest request : openRequests) {
 
-            boolean matches =
-                    sameText(request.getSubject(), uploadedNote.getSubject())
-                            && sameText(request.getTopic(), uploadedNote.getTopic())
-                            && Objects.equals(request.getAcademicYear(), uploadedNote.getAcademicYear())
-                            && Objects.equals(request.getSemester(), uploadedNote.getSemester());
+            boolean sameSubject = sameText(
+                    request.getSubject(),
+                    uploadedNote.getSubject()
+            );
 
-            if (matches) {
-                boolean fulfilled = fulfilRequest(request, uploadedNote, uploader);
+            boolean sameTopic = sameText(
+                    request.getTopic(),
+                    uploadedNote.getTopic()
+            );
+
+            boolean sameYear = Objects.equals(
+                    request.getAcademicYear(),
+                    uploadedNote.getAcademicYear()
+            );
+
+            boolean sameSemester = Objects.equals(
+                    request.getSemester(),
+                    uploadedNote.getSemester()
+            );
+
+            if (sameSubject && sameTopic && sameYear && sameSemester) {
+
+                boolean fulfilled = fulfilRequest(
+                        request,
+                        uploadedNote,
+                        uploader
+                );
 
                 if (fulfilled) {
                     fulfilledCount++;
@@ -226,6 +251,7 @@ public class NoteRequestService {
         return fulfilledCount;
     }
 
+    // Compare text without case or surrounding-space differences
     private boolean sameText(String first, String second) {
 
         if (first == null || second == null) {
@@ -234,9 +260,11 @@ public class NoteRequestService {
 
         return first.trim().equalsIgnoreCase(second.trim());
     }
+
+    // Close a request
     public boolean closeRequest(NoteRequest request, UserModel user) {
 
-        if (request == null || user == null) {
+        if (request == null) {
             return false;
         }
 
@@ -244,11 +272,12 @@ public class NoteRequestService {
             return false;
         }
 
-        if (!"OPEN".equalsIgnoreCase(request.getStatus())) {
+        if (!"OPEN".equals(request.getStatus())) {
             return false;
         }
 
         request.setStatus("CLOSED");
+
         noteRequestRepository.save(request);
 
         return true;

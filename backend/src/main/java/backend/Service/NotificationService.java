@@ -8,6 +8,7 @@ import backend.Repository.NotificationRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import backend.Model.NoteRequest;
 
 @Service
 public class NotificationService {
@@ -32,6 +33,24 @@ public class NotificationService {
         notification.setType(type);
         notification.setMessage(message);
         notification.setNote(note);
+        notification.setRead(false);
+
+        return notificationRepository.save(notification);
+    }
+    public Notification createRequestNotification(
+            UserModel recipient,
+            UserModel actor,
+            String type,
+            String message,
+            NoteRequest noteRequest) {
+
+        Notification notification = new Notification();
+
+        notification.setRecipient(recipient);
+        notification.setActor(actor);
+        notification.setType(type);
+        notification.setMessage(message);
+        notification.setNoteRequest(noteRequest);
         notification.setRead(false);
 
         return notificationRepository.save(notification);
@@ -64,5 +83,17 @@ public class NotificationService {
         notificationRepository.save(notification);
 
         return true;
+    }
+    public void markAllAsRead(UserModel recipient) {
+
+        List<Notification> notifications =
+                notificationRepository
+                        .findByRecipientAndIsReadFalseOrderByCreatedAtDesc(recipient);
+
+        for (Notification notification : notifications) {
+            notification.setRead(true);
+        }
+
+        notificationRepository.saveAll(notifications);
     }
 }

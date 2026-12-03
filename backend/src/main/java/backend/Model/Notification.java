@@ -3,7 +3,7 @@ package backend.Model;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
-
+import backend.Model.NoteRequest;
 @Entity
 @Table(name = "notifications")
 public class Notification {
@@ -27,6 +27,10 @@ public class Notification {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "note_id")
     private Note note;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "note_request_id")
+    private NoteRequest noteRequest;
 
     private boolean isRead = false;
 
@@ -94,5 +98,12 @@ public class Notification {
 
     public LocalDateTime getCreatedAt() {
         return createdAt;
+    }
+    public NoteRequest getNoteRequest() {
+        return noteRequest;
+    }
+
+    public void setNoteRequest(NoteRequest noteRequest) {
+        this.noteRequest = noteRequest;
     }
 }
