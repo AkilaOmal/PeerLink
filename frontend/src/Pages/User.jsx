@@ -169,8 +169,8 @@ const [notesError, setNotesError] = useState('')
 
   // Enrolled courses state
   const [enrolledCourses, setEnrolledCourses] = useState([])
-  const [enrolledCoursesError] = useState('')
-  const [isLoadingEnrolledCourses] = useState(false)
+  const [enrolledCoursesError, setEnrolledCoursesError] = useState('')
+  const [isLoadingEnrolledCourses, setIsLoadingEnrolledCourses] = useState(true)
 
   // Uploaded lessons state
   const [uploadedLessons, setUploadedLessons] = useState([])
@@ -182,6 +182,7 @@ const [notesError, setNotesError] = useState('')
   const [isUploadOpen, setIsUploadOpen] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
   const [videoSource, setVideoSource] = useState('file')
+  const [videoPricing, setVideoPricing] = useState('free')
   const [videoFile, setVideoFile] = useState(null)
   const [uploadError, setUploadError] = useState('')
   const [uploadStatus, setUploadStatus] = useState('')
@@ -216,6 +217,42 @@ const [notesError, setNotesError] = useState('')
 
   // Load profile and uploaded lessons
   useEffect(() => {
+    async function loadEnrolledCourses() {
+      try {
+        const savedIds = JSON.parse(
+          localStorage.getItem('peerlinkEnrolledVideos') || '[]'
+        )
+        if (!Array.isArray(savedIds)) {
+          throw new Error('Saved course enrollments are invalid.')
+        }
+
+        const enrolledIds = new Set(savedIds.map(String))
+        if (enrolledIds.size === 0) {
+          setEnrolledCourses([])
+          setEnrolledCoursesError('')
+          return
+        }
+
+        const response = await axios.get('http://localhost:8080/api/videos', {
+          withCredentials: true,
+        })
+        setEnrolledCourses(
+          response.data.filter((video) => enrolledIds.has(String(video.id)))
+        )
+        setEnrolledCoursesError('')
+      } catch (error) {
+        console.error('Enrolled courses loading error:', error)
+        setEnrolledCoursesError(
+          error.response?.data?.message ||
+          'Unable to load your enrolled courses.'
+        )
+      } finally {
+        setIsLoadingEnrolledCourses(false)
+      }
+    }
+
+    loadEnrolledCourses()
+
     const userId = localStorage.getItem('peerlinkUserId')
 
     if (!userId) {
@@ -317,6 +354,10 @@ axios.get('http://localhost:8080/api/notes/mine', {
 
     const formElement = event.currentTarget
     const formData = new FormData(formElement)
+    formData.set('pricingType', videoPricing)
+    if (videoPricing === 'free') {
+      formData.delete('price')
+    }
 
     if (videoSource === 'file') {
       if (!videoFile) {
@@ -359,6 +400,7 @@ axios.get('http://localhost:8080/api/notes/mine', {
 
       formElement.reset()
       setVideoSource('file')
+      setVideoPricing('free')
       setVideoFile(null)
     } catch (error) {
       console.error('Video upload error:', error)
@@ -408,9 +450,15 @@ axios.get('http://localhost:8080/api/notes/mine', {
 
   // Remove a course from the displayed list
   const removeEnrolledCourse = (courseId) => {
-    setEnrolledCourses((previousCourses) =>
-      previousCourses.filter((course) => course.id !== courseId)
+    const remainingCourses = enrolledCourses.filter(
+      (course) => String(course.id) !== String(courseId)
     )
+    setEnrolledCourses(remainingCourses)
+    localStorage.setItem(
+      'peerlinkEnrolledVideos',
+      JSON.stringify(remainingCourses.map((course) => course.id))
+    )
+    window.dispatchEvent(new Event('peerlink-enrollment-change'))
   }
 
   return (
@@ -487,6 +535,7 @@ axios.get('http://localhost:8080/api/notes/mine', {
                   setUploadError('')
                   setUploadStatus('')
                   setVideoSource('file')
+                  setVideoPricing('free')
                   setVideoFile(null)
                   setIsUploadOpen(true)
                 }}
@@ -748,6 +797,140 @@ axios.get('http://localhost:8080/api/notes/mine', {
           </section>
         </div>
       </main>
+
+      {isUploadOpen && (
+        <div className="peerlink-video-modal-backdrop">
+          <section
+            className="peerlink-video-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="video-upload-title"
+          >
+            <header className="peerlink-video-dialog-header">
+              <div>
+                <h2 id="video-upload-title">Upload a video</h2>
+                <p>Share a lesson with the PeerLink course catalog.</p>
+              </div>
+              <button
+                type="button"
+                className="peerlink-video-close"
+                onClick={() => setIsUploadOpen(false)}
+                aria-label="Close upload form"
+                disabled={isUploading}
+              >
+                ×
+              </button>
+            </header>
+
+            <form className="peerlink-video-form" onSubmit={onVideoSubmit}>
+              <label htmlFor="video-subject">Subject</label>
+              <select id="video-subject" name="subject" defaultValue="" required>
+                <option value="" disabled>Select a subject</option>
+                {videoSubjects.map((subject) => (
+                  <option value={subject} key={subject}>{subject}</option>
+                ))}
+              </select>
+
+              <label htmlFor="video-description">Description</label>
+              <textarea
+                id="video-description"
+                name="description"
+                maxLength={5000}
+                required
+              />
+
+              <label htmlFor="video-source">Video type</label>
+              <select
+                id="video-source"
+                name="source"
+                value={videoSource}
+                onChange={onVideoSourceChange}
+              >
+                <option value="file">Upload a video file</option>
+                <option value="link">Share a video link</option>
+              </select>
+
+              <label htmlFor="video-pricing">Course price</label>
+              <select
+                id="video-pricing"
+                name="pricingType"
+                value={videoPricing}
+                onChange={(event) => setVideoPricing(event.target.value)}
+              >
+                <option value="free">Free</option>
+                <option value="paid">Paid</option>
+              </select>
+              {videoPricing === 'paid' && (
+                <>
+                  <label htmlFor="video-price">Price (USD)</label>
+                  <input
+                    id="video-price"
+                    name="price"
+                    type="number"
+                    min="0.01"
+                    max="99999999.99"
+                    step="0.01"
+                    placeholder="9.99"
+                    required
+                  />
+                </>
+              )}
+
+              {videoSource === 'file' ? (
+                <>
+                  <label htmlFor="video-file">Video file</label>
+                  <input
+                    id="video-file"
+                    name="video"
+                    type="file"
+                    accept="video/*"
+                    onChange={onVideoFileChange}
+                  />
+                  <span className="peerlink-video-file-info">
+                    Choose a video up to 100 MB.
+                  </span>
+                </>
+              ) : (
+                <>
+                  <label htmlFor="video-link">Video URL</label>
+                  <input
+                    id="video-link"
+                    name="videoLink"
+                    type="url"
+                    placeholder="https://example.com/video"
+                    required
+                  />
+                </>
+              )}
+
+              {uploadError && (
+                <p className="peerlink-video-message error" role="alert">
+                  {uploadError}
+                </p>
+              )}
+              {uploadStatus && (
+                <p className="peerlink-video-message" role="status">
+                  {uploadStatus}
+                </p>
+              )}
+
+              <div className="peerlink-video-form-actions">
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => setIsUploadOpen(false)}
+                  disabled={isUploading}
+                >
+                  Close
+                </button>
+                <button type="submit" disabled={isUploading}>
+                  {isUploading ? 'Uploading...' : 'Upload video'}
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
 
       {isNoteUploadOpen && (
   <div className="peerlink-video-modal-backdrop">

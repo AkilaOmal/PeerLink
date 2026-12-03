@@ -14,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
@@ -83,6 +84,8 @@ public class VideoController {
             @RequestParam String subject,
             @RequestParam String description,
             @RequestParam String source,
+            @RequestParam(defaultValue = "free") String pricingType,
+            @RequestParam(required = false) BigDecimal price,
             @RequestParam(required = false) MultipartFile video,
             @RequestParam(required = false) String videoLink,
             HttpServletRequest servletRequest
@@ -98,6 +101,8 @@ public class VideoController {
                 subject,
                 description,
                 source,
+                pricingType,
+                price,
                 video,
                 videoLink
         );
@@ -135,6 +140,7 @@ public class VideoController {
             String source,
             String originalFileName,
             String videoLink,
+            BigDecimal price,
             Long fileSizeBytes,
             LocalDateTime uploadedAt
     ) {
@@ -146,6 +152,7 @@ public class VideoController {
                     video.getSource(),
                     video.getOriginalFileName(),
                     video.getVideoLink(),
+                    video.getPrice(),
                     video.getFileSizeBytes(),
                     video.getUploadedAt()
             );

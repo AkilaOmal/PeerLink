@@ -13,6 +13,8 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -25,6 +27,7 @@ import java.util.UUID;
 @Service
 public class VideoService {
     private static final long MAX_VIDEO_SIZE = 100L * 1024 * 1024;
+    private static final BigDecimal MAX_VIDEO_PRICE = new BigDecimal("99999999.99");
     private static final int MAX_DESCRIPTION_LENGTH = 5000;
     private static final Set<String> ALLOWED_SUBJECTS = Set.of(
             "Computer Science",
@@ -60,6 +63,8 @@ public class VideoService {
             String subject,
             String description,
             String source,
+            String pricingType,
+            BigDecimal price,
             MultipartFile video,
             String videoLink
     ) {
@@ -68,12 +73,14 @@ public class VideoService {
             throw new VideoUploadException("Select a subject from the list.");
         }
         String normalizedDescription = requireText(description, "Enter a video description.", MAX_DESCRIPTION_LENGTH);
+        BigDecimal normalizedPrice = validatePrice(pricingType, price);
         UserModel user = userRepository.findById(userId)
                 .orElseThrow(() -> new UserNotFoundException(userId));
 
         VideoModel videoModel = new VideoModel();
         videoModel.setSubject(normalizedSubject);
         videoModel.setDescription(normalizedDescription);
+        videoModel.setPrice(normalizedPrice);
         videoModel.setUploadedBy(user);
         videoModel.setUploadedAt(LocalDateTime.now());
 
@@ -214,6 +221,30 @@ public class VideoService {
             throw new VideoUploadException("The video link must be a valid HTTP or HTTPS URL.");
         }
         return uri.toString();
+    }
+
+    private BigDecimal validatePrice(String pricingType, BigDecimal price) {
+        if ("free".equals(pricingType)) {
+            if (price != null && price.signum() != 0) {
+                throw new VideoUploadException("Free courses cannot have a price.");
+            }
+            return BigDecimal.ZERO;
+        }
+
+        if (!"paid".equals(pricingType) || price == null || price.signum() <= 0) {
+            throw new VideoUploadException("Enter a price greater than zero for paid courses.");
+        }
+
+        BigDecimal normalizedPrice;
+        try {
+            normalizedPrice = price.setScale(2, RoundingMode.UNNECESSARY);
+        } catch (ArithmeticException exception) {
+            throw new VideoUploadException("Course prices can have at most two decimal places.");
+        }
+        if (normalizedPrice.compareTo(MAX_VIDEO_PRICE) > 0) {
+            throw new VideoUploadException("The course price is too high.");
+        }
+        return normalizedPrice;
     }
 
     private String requireText(String value, String message, int maxLength) {
