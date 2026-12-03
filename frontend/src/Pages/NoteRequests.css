@@ -1,0 +1,253 @@
+
+.note-requests-page {
+  max-width: 1100px;
+  margin: 40px auto;
+  padding: 30px 24px;
+  color: #25233a;
+}
+
+.note-requests-header {
+  margin-bottom: 30px;
+}
+
+.note-requests-header h1 {
+  font-size: 32px;
+  margin-bottom: 8px;
+}
+
+.note-requests-header p {
+  color: #77748a;
+  line-height: 1.6;
+}
+
+.create-request-section,
+.requests-list-section {
+  background: #ffffff;
+  border: 1px solid #e9e6f2;
+  border-radius: 16px;
+  padding: 25px;
+  margin-bottom: 28px;
+  box-shadow: 0 5px 20px rgba(40, 30, 80, 0.05);
+}
+
+.create-request-section h2 {
+  font-size: 22px;
+  margin: 0 0 22px;
+}
+
+.request-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.request-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.request-form-group label {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.request-form-group input,
+.request-form-group textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #dedbea;
+  border-radius: 9px;
+  padding: 12px 14px;
+  font: inherit;
+  outline: none;
+  background: #fff;
+}
+
+.request-form-group input:focus,
+.request-form-group textarea:focus {
+  border-color: #7656d6;
+  box-shadow: 0 0 0 3px rgba(118, 86, 214, 0.12);
+}
+
+.request-form-group textarea {
+  resize: vertical;
+}
+
+.submit-request-button,
+.close-request-button {
+  border: none;
+  border-radius: 9px;
+  padding: 12px 20px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.submit-request-button {
+  background: #7656d6;
+  color: white;
+}
+
+.submit-request-button:hover {
+  background: #6242c2;
+}
+
+.submit-request-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.request-tabs {
+  display: flex;
+  gap: 12px;
+  border-bottom: 1px solid #e9e6f2;
+  margin-bottom: 22px;
+}
+
+.request-tabs button {
+  background: transparent;
+  border: none;
+  padding: 12px 16px;
+  color: #77748a;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  border-bottom: 3px solid transparent;
+}
+
+.request-tabs button.active {
+  color: #7656d6;
+  border-bottom-color: #7656d6;
+}
+
+.note-request-list {
+  display: grid;
+  gap: 18px;
+}
+
+.note-request-card {
+  border: 1px solid #e9e6f2;
+  border-radius: 12px;
+  padding: 20px;
+  background: #fdfcff;
+}
+
+.request-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 15px;
+}
+
+.request-card-header h3 {
+  margin: 0;
+  font-size: 19px;
+}
+
+.request-status {
+  background: #e9f8ef;
+  color: #23834a;
+  border-radius: 20px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.note-request-card p {
+  color: #625f73;
+  line-height: 1.5;
+  margin: 8px 0;
+}
+
+.request-description {
+  background: #f5f2fc;
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.requester-name {
+  font-weight: 600;
+}
+
+.request-date {
+  font-size: 12px;
+  color: #9995a8 !important;
+}
+
+.request-card-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.reaction-button {
+  background: #f2edff;
+  color: #7656d6;
+  border: none;
+  border-radius: 8px;
+  padding: 9px 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.close-request-button {
+  background: #fff0f0;
+  color: #c43d3d;
+}
+
+.close-request-button:hover {
+  background: #ffe1e1;
+}
+
+.request-message {
+  padding: 13px 16px;
+  border-radius: 9px;
+  margin-bottom: 20px;
+}
+
+.error-message {
+  background: #fff0f0;
+  color: #bd3434;
+}
+
+.success-message {
+  background: #eaf8ef;
+  color: #247b43;
+}
+
+.no-requests-message {
+  color: #77748a;
+  padding: 20px 0;
+}
+
+@media (max-width: 650px) {
+  .note-requests-page {
+    padding: 20px 14px;
+  }
+
+  .request-form-grid {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .create-request-section,
+  .requests-list-section {
+    padding: 18px;
+  }
+
+  .request-card-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .request-tabs {
+    gap: 4px;
+  }
+
+  .request-tabs button {
+    padding: 10px 8px;
+    font-size: 13px;
+  }
+}

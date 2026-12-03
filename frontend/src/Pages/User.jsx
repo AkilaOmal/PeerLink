@@ -1,5 +1,6 @@
 
 import { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import Navbar from '../Components/Navbar'
 import axios from 'axios'
 import './Home.css'
@@ -24,6 +25,7 @@ const sidebarItems = [
   { label: 'Profile', icon: 'profile' },
   { label: 'Enrolled Courses', icon: 'course' },
   { label: 'Uploaded Notes', icon: 'notes' },
+  { label: 'Note Requests', icon: 'notes' },
   { label: 'Payments', icon: 'payments' },
   { label: 'Logout', icon: 'logout' },
 ]
@@ -60,6 +62,7 @@ function formatLessonDate(value) {
 }
 
 function UserIcon({ name }) {
+  const navigate = useNavigate()
   const common = {
     width: 20,
     height: 20,
@@ -152,6 +155,8 @@ function UserIcon({ name }) {
 }
 
 function User() {
+  const navigate = useNavigate()
+
   const [activeSection, setActiveSection] = useState('Profile')
   const [isNoteUploadOpen, setIsNoteUploadOpen] = useState(false)
 const [uploadedNotes, setUploadedNotes] = useState([])
@@ -423,7 +428,12 @@ axios.get('http://localhost:8080/api/notes/mine', {
                   key={item.label}
                   type="button"
                   onClick={() => {
-                    if (item.label === 'Logout') {
+  if (item.label === 'Note Requests') {
+    navigate('/note-requests')
+    return
+  }
+
+  if (item.label === 'Logout') {
                       document.querySelector('.home-register-link')?.click()
                       return
                     }

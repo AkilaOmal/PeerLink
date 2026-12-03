@@ -12,6 +12,7 @@ import User from './Pages/User'
 import Note from './Pages/Note'
 import SavedNotes from './Pages/SavedNotes'
 import NoteDetails from './Pages/NoteDetails'
+import NoteRequests from './Pages/NoteRequests'
 
 function App() {
   const navigate = useNavigate()
@@ -62,6 +63,7 @@ function App() {
       <Route path="/notes" element={<Note />} />
       <Route path="/saved-notes" element={<SavedNotes />} />
       <Route path="/notes/:id" element={<NoteDetails />} />
+      <Route path="/note-requests" element={<NoteRequests />} />
     </Routes>
   )
 }

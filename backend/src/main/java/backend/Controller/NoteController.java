@@ -23,7 +23,7 @@ import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
 import java.util.List;
-
+import backend.Service.NoteRequestService;
 @RestController
 @RequestMapping("/api/notes")
 @CrossOrigin(
@@ -35,15 +35,17 @@ public class NoteController {
     private final NoteService noteService;
     private final FileStorageService fileStorageService;
     private final UserRepository userRepository;
+    private final NoteRequestService noteRequestService;
 
     public NoteController(
             NoteService noteService,
             FileStorageService fileStorageService,
-            UserRepository userRepository) {
+            UserRepository userRepository, NoteRequestService noteRequestService) {
 
         this.noteService = noteService;
         this.fileStorageService = fileStorageService;
         this.userRepository = userRepository;
+        this.noteRequestService = noteRequestService;
     }
 
     // ==========================================
@@ -78,7 +80,7 @@ public class NoteController {
             note.setUploader(user);
 
             Note savedNote = noteService.saveNote(note);
-
+            noteRequestService.fulfilMatchingRequests(savedNote, user);
             return ResponseEntity.ok(savedNote);
 
         } catch (IOException e) {
