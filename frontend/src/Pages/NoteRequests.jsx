@@ -47,8 +47,30 @@ function NoteRequests() {
     }
   }
 
+  // Automatically refresh when returning to the page
   useEffect(() => {
     fetchRequests()
+
+    const handlePageFocus = () => {
+      fetchRequests()
+    }
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        fetchRequests()
+      }
+    }
+
+    window.addEventListener('focus', handlePageFocus)
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+
+    return () => {
+      window.removeEventListener('focus', handlePageFocus)
+      document.removeEventListener(
+        'visibilitychange',
+        handleVisibilityChange
+      )
+    }
   }, [])
 
   // Update form fields
@@ -84,8 +106,9 @@ function NoteRequests() {
       })
 
       setActiveTab('mine')
-await fetchRequests()
-setSuccess('Your note request was submitted successfully.')
+      await fetchRequests()
+
+      setSuccess('Your note request was submitted successfully.')
     } catch (err) {
       console.error('Error creating note request:', err)
       setError(
@@ -152,8 +175,27 @@ setSuccess('Your note request was submitted successfully.')
     }
   }
 
-  const requestsToDisplay =
+  // Check whether a request was created within the last 24 hours
+  const isNewRequest = (createdAt) => {
+    if (!createdAt) return false
+
+    const requestTime = new Date(createdAt).getTime()
+    const currentTime = Date.now()
+
+    const hoursSinceCreated =
+      (currentTime - requestTime) / (1000 * 60 * 60)
+
+    return hoursSinceCreated <= 24 && hoursSinceCreated >= 0
+  }
+
+  // Display newest requests first
+  const requestsToDisplay = (
     activeTab === 'open' ? openRequests : myRequests
+  )
+    .slice()
+    .sort((a, b) => {
+      return new Date(b.createdAt) - new Date(a.createdAt)
+    })
 
   return (
     <>
@@ -308,36 +350,55 @@ setSuccess('Your note request was submitted successfully.')
             <div className="note-request-list">
               {requestsToDisplay.map((request) => (
                 <article className="note-request-card" key={request.id}>
+
+                  {/* Request card heading */}
                   <div className="request-card-header">
-                    <h3>{request.title}</h3>
+                    <div className="request-title-wrapper">
+                      <h3>{request.title}</h3>
+
+                      {isNewRequest(request.createdAt) && (
+                        <span className="new-request-badge">
+                          NEW
+                        </span>
+                      )}
+                    </div>
 
                     <span className="request-status">
                       {request.status}
                     </span>
                   </div>
 
-                  <p className="request-subject">
-                    <strong>Subject:</strong> {request.subject}
-                  </p>
+                  {/* Academic information */}
+                  <div className="request-academic-details">
+                    <div className="request-detail-item">
+                      <span>Subject</span>
+                      <strong>{request.subject}</strong>
+                    </div>
 
-                  <p>
-                    <strong>Topic:</strong> {request.topic}
-                  </p>
+                    <div className="request-detail-item">
+                      <span>Topic</span>
+                      <strong>{request.topic}</strong>
+                    </div>
 
-                  <p>
-                    <strong>Academic Year:</strong> {request.academicYear}
-                  </p>
+                    <div className="request-detail-item">
+                      <span>Academic Year</span>
+                      <strong>{request.academicYear}</strong>
+                    </div>
 
-                  <p>
-                    <strong>Semester:</strong> {request.semester}
-                  </p>
+                    <div className="request-detail-item">
+                      <span>Semester</span>
+                      <strong>{request.semester}</strong>
+                    </div>
+                  </div>
 
+                  {/* Request description */}
                   {request.description && (
                     <p className="request-description">
                       {request.description}
                     </p>
                   )}
 
+                  {/* Requester information */}
                   <p className="requester-name">
                     Requested by: {request.requesterName}
                   </p>
@@ -348,16 +409,25 @@ setSuccess('Your note request was submitted successfully.')
                     </p>
                   )}
 
+                  {/* Request actions */}
                   <div className="request-card-actions">
                     {activeTab === 'open' && (
                       <button
                         type="button"
                         onClick={() => handleReaction(request)}
-                        className="reaction-button"
+                        className={`reaction-button ${
+                          request.hasReacted ? 'reacted' : ''
+                        }`}
                       >
-                        {request.hasReacted ? '♥' : '♡'}
-                        {' '}
-                        {request.reactionCount}
+                        <span className="reaction-label">
+                          {request.hasReacted
+                            ? '♥ Interested'
+                            : '♡ I’m Interested'}
+                        </span>
+
+                        <span className="reaction-count">
+                          {request.reactionCount}
+                        </span>
                       </button>
                     )}
 
