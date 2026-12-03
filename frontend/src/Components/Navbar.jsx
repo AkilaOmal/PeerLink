@@ -175,12 +175,20 @@ useEffect(() => {
               {showNotifications && (
                 <div className="notification-dropdown">
                   <div className="notification-header">
-                    <h3>Notifications</h3>
+  <div className="notification-header-info">
+    <h3>Notifications</h3>
+    <span>{unreadCount} unread</span>
+  </div>
 
-                    <span>
-                      {unreadCount} unread
-                    </span>
-                  </div>
+  <button
+    type="button"
+    className="notification-close"
+    onClick={() => setShowNotifications(false)}
+    aria-label="Close notifications"
+  >
+    ×
+  </button>
+</div>
 {unreadCount > 0 && (
   <button
     type="button"
