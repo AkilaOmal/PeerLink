@@ -36,17 +36,6 @@ const notificationItems = [
   { label: 'Payment Update', meta: '5 days ago' },
 ]
 
-const paymentRows = [
-  { date: 'Jul 17, 2023 10:30 AM', instructor: 'Khan Heorat', category: 'Category', quantity: '3,500', income: '$1,250.40' },
-  { date: 'Jul 17, 2023 10:30 AM', instructor: 'Nick Jorkev', category: 'Co-serting', quantity: '3,500', income: '$250.40' },
-  { date: 'Jul 17, 2023 10:30 AM', instructor: 'Nick Jorkev', category: 'Co-serting', quantity: '3,500', income: '$250.40' },
-  { date: 'Jul 17, 2023 10:30 AM', instructor: 'Nick Jorkev', category: 'Co-serting', quantity: '3,500', income: '$250.40' },
-  { date: 'Jul 17, 2023 10:30 AM', instructor: 'Nick Jorkev', category: 'Co-serting', quantity: '3,500', income: '$250.40' },
-  { date: 'Jul 17, 2023 10:30 AM', instructor: 'Nick Jorkev', category: 'Co-serting', quantity: '3,500', income: '$250.40' },
-]
-
-
-
 function formatLessonDate(value) {
   const date = new Date(value)
 
@@ -57,6 +46,26 @@ function formatLessonDate(value) {
         month: 'short',
         day: 'numeric',
       })
+}
+
+function formatPaymentDate(value) {
+  const date = new Date(value)
+  return Number.isNaN(date.getTime())
+    ? 'Date unavailable'
+    : date.toLocaleString(undefined, {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+      })
+}
+
+function formatPaymentAmount(amount) {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+  }).format(Number(amount))
 }
 
 function UserIcon({ name }) {
@@ -166,6 +175,9 @@ const [notesError, setNotesError] = useState('')
   const [enrolledCourses, setEnrolledCourses] = useState([])
   const [enrolledCoursesError, setEnrolledCoursesError] = useState('')
   const [isLoadingEnrolledCourses, setIsLoadingEnrolledCourses] = useState(true)
+  const [coursePayments, setCoursePayments] = useState([])
+  const [isLoadingPayments, setIsLoadingPayments] = useState(true)
+  const [paymentsError, setPaymentsError] = useState('')
 
   // Uploaded lessons state
   const [uploadedLessons, setUploadedLessons] = useState([])
@@ -249,6 +261,23 @@ const [notesError, setNotesError] = useState('')
     loadEnrolledCourses()
 
     const userId = localStorage.getItem('peerlinkUserId')
+    axios.get('http://localhost:8080/api/payments/mine', {
+      withCredentials: true,
+    })
+      .then((response) => {
+        setCoursePayments(response.data)
+        setPaymentsError('')
+      })
+      .catch((error) => {
+        console.error('Course payments loading error:', error)
+        setPaymentsError(
+          error.response?.data?.message ||
+          'Unable to load your course payments.'
+        )
+      })
+      .finally(() => {
+        setIsLoadingPayments(false)
+      })
 
     if (!userId) {
       setProfileError('User ID not found. Please log in again.')
@@ -455,6 +484,14 @@ axios.get('http://localhost:8080/api/notes/mine', {
     )
     window.dispatchEvent(new Event('peerlink-enrollment-change'))
   }
+  const currentUserId = Number(localStorage.getItem('peerlinkUserId'))
+  const ownerPayments = coursePayments.filter(
+    (payment) => payment.ownerId === currentUserId
+  )
+  const totalCourseIncome = ownerPayments.reduce(
+    (total, payment) => total + Number(payment.amount),
+    0
+  )
 
   return (
     <div className="peerlink-user-page">
@@ -757,33 +794,58 @@ axios.get('http://localhost:8080/api/notes/mine', {
             id="payments"
             className="peerlink-panel payment-panel"
           >
-            <h2>Payments Section</h2>
+            <h2>Payments &amp; Lesson Earnings</h2>
+            <p>
+              Demo course income: <strong>{formatPaymentAmount(totalCourseIncome)}</strong>
+            </p>
 
-            <div className="peerlink-table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Date</th>
-                    <th>Instructor</th>
-                    <th>Category</th>
-                    <th>Enrolled</th>
-                    <th>Income</th>
-                  </tr>
-                </thead>
-
-                <tbody>
-                  {paymentRows.map((row, index) => (
-                    <tr key={`${row.date}-${index}`}>
-                      <td>{row.date}</td>
-                      <td>{row.instructor}</td>
-                      <td>{row.category}</td>
-                      <td>{row.quantity}</td>
-                      <td>{row.income}</td>
+            {paymentsError ? (
+              <p className="uploaded-lessons-error" role="alert">
+                {paymentsError}
+              </p>
+            ) : isLoadingPayments ? (
+              <p className="uploaded-lessons-empty">Loading course payments...</p>
+            ) : coursePayments.length === 0 ? (
+              <p className="uploaded-lessons-empty">
+                No course purchases or lesson earnings yet.
+              </p>
+            ) : (
+              <div className="peerlink-table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Lesson</th>
+                      <th>Account</th>
+                      <th>Email</th>
+                      <th>Amount</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+
+                  <tbody>
+                    {coursePayments.map((payment) => {
+                      const isBuyer = payment.buyerId === currentUserId
+                      const accountName = isBuyer ? payment.ownerName : payment.buyerName
+                      const accountEmail = isBuyer ? payment.ownerEmail : payment.buyerEmail
+
+                      return (
+                        <tr key={payment.id}>
+                          <td>{formatPaymentDate(payment.purchasedAt)}</td>
+                          <td>
+                            <strong>{payment.lessonTitle}</strong>
+                            <br />
+                            {payment.subject}
+                          </td>
+                          <td>{isBuyer ? `Owner: ${accountName}` : `Buyer: ${accountName}`}</td>
+                          <td>{accountEmail}</td>
+                          <td>{formatPaymentAmount(payment.amount)}</td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </section>
         </div>
       </main>
