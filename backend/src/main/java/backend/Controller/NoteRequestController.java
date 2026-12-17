@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import backend.Service.SpamPreventionService;
 @RestController
 @RequestMapping("/api/note-requests")
 @CrossOrigin(
@@ -23,13 +24,17 @@ public class NoteRequestController {
 
     private final NoteRequestService noteRequestService;
     private final UserRepository userRepository;
+    private final SpamPreventionService spamPreventionService;
 
     public NoteRequestController(
             NoteRequestService noteRequestService,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            SpamPreventionService spamPreventionService
+            ) {
 
         this.noteRequestService = noteRequestService;
         this.userRepository = userRepository;
+        this.spamPreventionService = spamPreventionService;
     }
     // Create a new note request
     @PostMapping
@@ -75,10 +80,41 @@ public class NoteRequestController {
         request.setTitle(request.getTitle().trim());
         request.setSubject(request.getSubject().trim());
         request.setTopic(request.getTopic().trim());
+        // Generate a fingerprint from the request details.
+        String fingerprint = spamPreventionService.createTextFingerprint(
+                request.getTitle(),
+                request.getSubject(),
+                request.getTopic(),
+                String.valueOf(request.getAcademicYear()),
+                String.valueOf(request.getSemester())
+        );
+
+// Maximum 3 note requests within 5 minutes.
+        spamPreventionService.checkRateLimit(
+                user.getId(),
+                "NOTE_REQUEST",
+                3,
+                300,
+                "You have submitted too many note requests. Please try again in a few minutes."
+        );
+
+// Prevent the same user from submitting the same request
+// again within 10 minutes.
+        spamPreventionService.checkDuplicate(
+                user.getId(),
+                "NOTE_REQUEST",
+                fingerprint,
+                600,
+                "You have already submitted this note request. Please wait before submitting it again."
+        );
 
         NoteRequest savedRequest =
                 noteRequestService.createRequest(request, user);
-
+        spamPreventionService.recordSuccessfulAction(
+                user.getId(),
+                "NOTE_REQUEST",
+                fingerprint
+        );
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(new NoteRequestResponse(
                         savedRequest,

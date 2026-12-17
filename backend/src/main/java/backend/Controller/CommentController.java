@@ -7,6 +7,7 @@ import backend.Model.UserModel;
 import backend.Repository.UserRepository;
 import backend.Service.CommentService;
 import backend.Service.NoteService;
+import backend.Service.SpamPreventionService;
 
 import jakarta.servlet.http.HttpSession;
 
@@ -28,15 +29,18 @@ public class CommentController {
     private final CommentService commentService;
     private final NoteService noteService;
     private final UserRepository userRepository;
+    private final SpamPreventionService spamPreventionService;
 
     public CommentController(
             CommentService commentService,
             NoteService noteService,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            SpamPreventionService spamPreventionService) {
 
         this.commentService = commentService;
         this.noteService = noteService;
         this.userRepository = userRepository;
+        this.spamPreventionService = spamPreventionService;
     }
 
     // Check whether a user can access the note
@@ -126,15 +130,54 @@ public class CommentController {
             ).build();
         }
 
+        // Normalize the comment content.
+        String commentContent = request.getContent()
+                .trim()
+                .replaceAll("\\s+", " ");
+
+        // Generate a fingerprint using the note ID and comment.
+        String commentFingerprint =
+                spamPreventionService.createTextFingerprint(
+                        String.valueOf(note.getId()),
+                        commentContent
+                );
+
+        // Maximum 5 comments per minute.
+        spamPreventionService.checkRateLimit(
+                user.getId(),
+                "COMMENT",
+                5,
+                60,
+                "You have submitted too many comments. Please wait before commenting again."
+        );
+
+        // Prevent identical comments on the same note within 2 minutes.
+        spamPreventionService.checkDuplicate(
+                user.getId(),
+                "COMMENT",
+                commentFingerprint,
+                120,
+                "You have already submitted this comment. Please wait before posting it again."
+        );
+
+        // Create the comment using the existing service.
         Comment comment = commentService.addComment(
-                request.getContent().trim(),
+                commentContent,
                 note,
                 user
+        );
+
+        // Record the action only after successful comment creation.
+        spamPreventionService.recordSuccessfulAction(
+                user.getId(),
+                "COMMENT",
+                commentFingerprint
         );
 
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(new CommentResponse(comment));
     }
+
     // Add a reply to an existing comment
     @PostMapping("/{commentId}/replies")
     public ResponseEntity<?> addReply(
@@ -146,12 +189,15 @@ public class CommentController {
         Long userId = (Long) session.getAttribute("userId");
 
         if (userId == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            return ResponseEntity.status(
+                    HttpStatus.UNAUTHORIZED
+            ).build();
         }
 
         if (request.getContent() == null
                 || request.getContent().trim().isEmpty()
                 || request.getContent().trim().length() > 1000) {
+
             return ResponseEntity.badRequest().body(
                     "Reply must contain between 1 and 1000 characters."
             );
@@ -164,32 +210,79 @@ public class CommentController {
         }
 
         if (!canAccessNote(note, userId)) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            return ResponseEntity.status(
+                    HttpStatus.FORBIDDEN
+            ).build();
         }
 
-        Comment parentComment = commentService.getCommentById(commentId);
+        Comment parentComment =
+                commentService.getCommentById(commentId);
 
         if (parentComment == null
                 || !parentComment.getNote().getId().equals(noteId)) {
+
             return ResponseEntity.notFound().build();
         }
 
-        UserModel user = userRepository.findById(userId).orElse(null);
+        UserModel user =
+                userRepository.findById(userId).orElse(null);
 
         if (user == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            return ResponseEntity.status(
+                    HttpStatus.UNAUTHORIZED
+            ).build();
         }
 
+        // Normalize the reply content.
+        String replyContent = request.getContent()
+                .trim()
+                .replaceAll("\\s+", " ");
+
+        // Generate a fingerprint using the parent comment ID and reply.
+        String replyFingerprint =
+                spamPreventionService.createTextFingerprint(
+                        String.valueOf(parentComment.getId()),
+                        replyContent
+                );
+
+        // Maximum 5 replies per minute.
+        spamPreventionService.checkRateLimit(
+                user.getId(),
+                "REPLY",
+                5,
+                60,
+                "You have submitted too many replies. Please wait before replying again."
+        );
+
+        // Prevent identical replies to the same parent comment within 2 minutes.
+        spamPreventionService.checkDuplicate(
+                user.getId(),
+                "REPLY",
+                replyFingerprint,
+                120,
+                "You have already submitted this reply. Please wait before posting it again."
+        );
+
+        // Create the reply using the existing service.
         Comment reply = commentService.addReply(
-                request.getContent().trim(),
+                replyContent,
                 note,
                 user,
                 parentComment
         );
 
+        // Record the action only after successful reply creation.
+        spamPreventionService.recordSuccessfulAction(
+                user.getId(),
+                "REPLY",
+                replyFingerprint
+        );
+
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(new CommentResponse(reply));
     }
+
+    // Get replies for a comment
     @GetMapping("/{commentId}/replies")
     public ResponseEntity<?> getReplies(
             @PathVariable Long noteId,
@@ -205,13 +298,17 @@ public class CommentController {
         }
 
         if (!canAccessNote(note, userId)) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            return ResponseEntity.status(
+                    HttpStatus.FORBIDDEN
+            ).build();
         }
 
-        Comment parentComment = commentService.getCommentById(commentId);
+        Comment parentComment =
+                commentService.getCommentById(commentId);
 
-        if (parentComment == null ||
-                !parentComment.getNote().getId().equals(noteId)) {
+        if (parentComment == null
+                || !parentComment.getNote().getId().equals(noteId)) {
+
             return ResponseEntity.notFound().build();
         }
 
@@ -223,6 +320,7 @@ public class CommentController {
 
         return ResponseEntity.ok(replies);
     }
+
     // Delete a comment
     @DeleteMapping("/{commentId}")
     public ResponseEntity<Void> deleteComment(
@@ -231,6 +329,7 @@ public class CommentController {
             HttpSession session) {
 
         Long userId = (Long) session.getAttribute("userId");
+
         String userRole =
                 (String) session.getAttribute("userRole");
 
