@@ -28,113 +28,140 @@ function UploadNote({ onClose, onUploadSuccess }) {
 
   // Handle file selection
   const handleFileChange = (e) => {
-  const file = e.target.files[0];
+    const file = e.target.files[0];
 
-  // Clear the previous error
-  setFileError("");
+    // Clear the previous error
+    setFileError("");
 
-  // Check whether a file was selected
-  if (!file) {
-    setSelectedFile(null);
-    return;
-  }
-
-  // Supported file extensions
-  const allowedExtensions = [
-    "pdf", "doc", "docx", "ppt", "pptx"
-  ];
-
-  const fileExtension = file.name
-    .split(".")
-    .pop()
-    .toLowerCase();
-
-  // Check file format
-  if (!allowedExtensions.includes(fileExtension)) {
-    setFileError("Please select a PDF, DOC, DOCX, PPT or PPTX file.");
-    setSelectedFile(null);
-    e.target.value = "";
-    return;
-  }
-
-  // Maximum file size: 10 MB
-  const maxSize = 10 * 1024 * 1024;
-
-  if (file.size > maxSize) {
-    setFileError("File size must be less than 10 MB.");
-    setSelectedFile(null);
-    e.target.value = "";
-    return;
-  }
-
-  // File is valid
-  setSelectedFile(file);
-};
-
-  // Handle form submission (temporary)
-  
-const handleSubmit = async (e) => {
-  e.preventDefault();
-
-  if (!selectedFile) {
-    alert("Please select a file.");
-    return;
-  }
-
-  const data = new FormData();
-
-  // Add note details
-  Object.entries(formData).forEach(([key, value]) => {
-    data.append(key, value);
-  });
-
-  // Add actual document
-  data.append("file", selectedFile);
-
-  try {
-    const response = await fetch("http://localhost:8080/api/notes", {
-  method: "POST",
-  body: data,
-  credentials: "include"
-});
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(errorText || "File upload failed.");
+    // Check whether a file was selected
+    if (!file) {
+      setSelectedFile(null);
+      return;
     }
 
-    const savedNote = await response.json();
+    // Supported file extensions
+    const allowedExtensions = [
+      "pdf", "doc", "docx", "ppt", "pptx"
+    ];
 
-    alert("Note and document uploaded successfully!");
-if (onUploadSuccess) {
-  onUploadSuccess(savedNote);
-}
+    const fileExtension = file.name
+      .split(".")
+      .pop()
+      .toLowerCase();
 
-if (onClose) {
-  onClose();
-}
-    console.log("Saved note:", savedNote);
+    // Check file format
+    if (!allowedExtensions.includes(fileExtension)) {
+      setFileError(
+        "Please select a PDF, DOC, DOCX, PPT or PPTX file."
+      );
+      setSelectedFile(null);
+      e.target.value = "";
+      return;
+    }
 
-    // Reset form after successful upload
-    setFormData({
-      title: "",
-      subject: "",
-      topic: "",
-      academicYear: "",
-      semester: "",
-      noteType: "",
-      description: "",
-      visibility: "PUBLIC"
+    // Maximum file size: 10 MB
+    const maxSize = 10 * 1024 * 1024;
+
+    if (file.size > maxSize) {
+      setFileError("File size must be less than 10 MB.");
+      setSelectedFile(null);
+      e.target.value = "";
+      return;
+    }
+
+    // File is valid
+    setSelectedFile(file);
+  };
+
+  // Handle form submission
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    if (!selectedFile) {
+      alert("Please select a file.");
+      return;
+    }
+
+    const data = new FormData();
+
+    // Add note details
+    Object.entries(formData).forEach(([key, value]) => {
+      data.append(key, value);
     });
 
-    setSelectedFile(null);
+    // Add actual document
+    data.append("file", selectedFile);
 
-  } catch (error) {
-    console.error("Upload error:", error);
-    alert("Upload failed: " + error.message);
-  }
-};
+    try {
+      const response = await fetch(
+        "http://localhost:8080/api/notes",
+        {
+          method: "POST",
+          body: data,
+          credentials: "include"
+        }
+      );
 
+      // Handle backend errors
+      if (!response.ok) {
+
+        const responseText = await response.text();
+
+        let errorMessage = "File upload failed.";
+
+        // Try to read the backend JSON response
+        try {
+          const errorData = JSON.parse(responseText);
+
+          errorMessage =
+            errorData.message || errorMessage;
+
+        } catch {
+          // Handle plain-text backend error responses
+          if (responseText) {
+            errorMessage = responseText;
+          }
+        }
+
+        throw new Error(errorMessage);
+      }
+
+      // Read successful response only once
+      const savedNote = await response.json();
+
+      alert("Note and document uploaded successfully!");
+
+      if (onUploadSuccess) {
+        onUploadSuccess(savedNote);
+      }
+
+      if (onClose) {
+        onClose();
+      }
+
+      console.log("Saved note:", savedNote);
+
+      // Reset form after successful upload
+      setFormData({
+        title: "",
+        subject: "",
+        topic: "",
+        academicYear: "",
+        semester: "",
+        noteType: "",
+        description: "",
+        visibility: "PUBLIC"
+      });
+
+      setSelectedFile(null);
+      setFileError("");
+
+    } catch (error) {
+      console.error("Upload error:", error);
+
+      alert("Upload failed: " + error.message);
+    }
+  };
 
   return (
     <div className="upload-note-page">
@@ -146,25 +173,26 @@ if (onClose) {
 
         <label>Note Category</label>
 
-<select
-  name="title"
-  value={formData.title}
-  onChange={handleChange}
-  required
->
-  <option value="">Select Note Category</option>
-  <option value="Computer Science">Computer Science</option>
-  <option value="Software Engineering">Software Engineering</option>
-  <option value="Data Science">Data Science</option>
-  <option value="Information Technology">Information Technology</option>
-  <option value="Database Systems">Database Systems</option>
-  <option value="Networking">Networking</option>
-  <option value="Mathematics">Mathematics</option>
-  <option value="Business and Management">Business and Management</option>
-  <option value="Other">Other</option>
-</select>
+        <select
+          name="title"
+          value={formData.title}
+          onChange={handleChange}
+          required
+        >
+          <option value="">Select Note Category</option>
+          <option value="Computer Science">Computer Science</option>
+          <option value="Software Engineering">Software Engineering</option>
+          <option value="Data Science">Data Science</option>
+          <option value="Information Technology">Information Technology</option>
+          <option value="Database Systems">Database Systems</option>
+          <option value="Networking">Networking</option>
+          <option value="Mathematics">Mathematics</option>
+          <option value="Business and Management">Business and Management</option>
+          <option value="Other">Other</option>
+        </select>
 
         <label>Module</label>
+
         <input
           type="text"
           name="subject"
@@ -175,6 +203,7 @@ if (onClose) {
         />
 
         <label>Topic</label>
+
         <input
           type="text"
           name="topic"
@@ -185,6 +214,7 @@ if (onClose) {
         />
 
         <label>Academic Year</label>
+
         <select
           name="academicYear"
           value={formData.academicYear}
@@ -199,6 +229,7 @@ if (onClose) {
         </select>
 
         <label>Semester</label>
+
         <select
           name="semester"
           value={formData.semester}
@@ -211,6 +242,7 @@ if (onClose) {
         </select>
 
         <label>Note Type</label>
+
         <select
           name="noteType"
           value={formData.noteType}
@@ -227,6 +259,7 @@ if (onClose) {
         </select>
 
         <label>Description</label>
+
         <textarea
           name="description"
           value={formData.description}
@@ -237,28 +270,33 @@ if (onClose) {
 
         <label>Upload File</label>
 
-<input
-  type="file"
-  accept=".pdf,.doc,.docx,.ppt,.pptx"
-  onChange={handleFileChange}
-  required
-/>
+        <input
+          type="file"
+          accept=".pdf,.doc,.docx,.ppt,.pptx"
+          onChange={handleFileChange}
+          required
+        />
 
-{fileError && (
-  <p className="file-error">{fileError}</p>
-)}
+        {fileError && (
+          <p className="file-error">{fileError}</p>
+        )}
 
-{selectedFile && (
-  <div className="file-preview">
-    <p><strong>Selected file:</strong> {selectedFile.name}</p>
-    <p>
-      <strong>File size:</strong>{" "}
-      {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB
-    </p>
-  </div>
-)}
+        {selectedFile && (
+          <div className="file-preview">
+            <p>
+              <strong>Selected file:</strong>{" "}
+              {selectedFile.name}
+            </p>
+
+            <p>
+              <strong>File size:</strong>{" "}
+              {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB
+            </p>
+          </div>
+        )}
 
         <label>Visibility</label>
+
         <select
           name="visibility"
           value={formData.visibility}

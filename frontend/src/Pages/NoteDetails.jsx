@@ -151,17 +151,27 @@ const handleAddComment = async (event) => {
 
     alert("Comment added successfully!");
 
-  } catch (error) {
-    console.error("Comment submission error:", error);
+  
+} catch (error) {
+  console.error("Comment submission error:", error);
 
-    if (error.response?.status === 401) {
-      alert("Please log in to comment on notes.");
-      navigate("/login");
-    } else if (error.response?.status === 403) {
-      alert("You do not have permission to comment on this note.");
-    } else {
-      alert("Unable to add your comment. Please try again.");
-    }
+  const status = error.response?.status;
+  const serverMessage = error.response?.data?.message;
+
+  if (status === 401) {
+    alert("Please log in to comment on notes.");
+    navigate("/login");
+
+  } else if (status === 403) {
+    alert("You do not have permission to comment on this note.");
+
+  } else if (serverMessage) {
+    alert(serverMessage);
+
+  } else {
+    alert("Unable to add your comment. Please try again.");
+  }
+
 
   } finally {
     setSubmittingComment(false);
