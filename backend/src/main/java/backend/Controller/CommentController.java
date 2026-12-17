@@ -135,7 +135,94 @@ public class CommentController {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(new CommentResponse(comment));
     }
+    // Add a reply to an existing comment
+    @PostMapping("/{commentId}/replies")
+    public ResponseEntity<?> addReply(
+            @PathVariable Long noteId,
+            @PathVariable Long commentId,
+            @RequestBody CommentRequest request,
+            HttpSession session) {
 
+        Long userId = (Long) session.getAttribute("userId");
+
+        if (userId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+
+        if (request.getContent() == null
+                || request.getContent().trim().isEmpty()
+                || request.getContent().trim().length() > 1000) {
+            return ResponseEntity.badRequest().body(
+                    "Reply must contain between 1 and 1000 characters."
+            );
+        }
+
+        Note note = noteService.getNoteById(noteId);
+
+        if (note == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        if (!canAccessNote(note, userId)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+
+        Comment parentComment = commentService.getCommentById(commentId);
+
+        if (parentComment == null
+                || !parentComment.getNote().getId().equals(noteId)) {
+            return ResponseEntity.notFound().build();
+        }
+
+        UserModel user = userRepository.findById(userId).orElse(null);
+
+        if (user == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+
+        Comment reply = commentService.addReply(
+                request.getContent().trim(),
+                note,
+                user,
+                parentComment
+        );
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(new CommentResponse(reply));
+    }
+    @GetMapping("/{commentId}/replies")
+    public ResponseEntity<?> getReplies(
+            @PathVariable Long noteId,
+            @PathVariable Long commentId,
+            HttpSession session) {
+
+        Long userId = (Long) session.getAttribute("userId");
+
+        Note note = noteService.getNoteById(noteId);
+
+        if (note == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        if (!canAccessNote(note, userId)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+
+        Comment parentComment = commentService.getCommentById(commentId);
+
+        if (parentComment == null ||
+                !parentComment.getNote().getId().equals(noteId)) {
+            return ResponseEntity.notFound().build();
+        }
+
+        List<CommentResponse> replies =
+                commentService.getRepliesByComment(parentComment)
+                        .stream()
+                        .map(CommentResponse::new)
+                        .toList();
+
+        return ResponseEntity.ok(replies);
+    }
     // Delete a comment
     @DeleteMapping("/{commentId}")
     public ResponseEntity<Void> deleteComment(

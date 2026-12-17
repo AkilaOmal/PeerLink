@@ -25,6 +25,11 @@ public class Comment {
     @JoinColumn(name = "user_id", nullable = false)
     private UserModel user;
 
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "parent_comment_id")
+    private Comment parentComment;
+
     public Comment() {
     }
 
@@ -33,7 +38,12 @@ public class Comment {
         this.note = note;
         this.user = user;
     }
-
+    public Comment(String content, Note note, UserModel user, Comment parentComment) {
+        this.content = content;
+        this.note = note;
+        this.user = user;
+        this.parentComment = parentComment;
+    }
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();
@@ -69,5 +79,12 @@ public class Comment {
 
     public void setUser(UserModel user) {
         this.user = user;
+    }
+    public Comment getParentComment() {
+        return parentComment;
+    }
+
+    public void setParentComment(Comment parentComment) {
+        this.parentComment = parentComment;
     }
 }
