@@ -40,6 +40,8 @@ function Course() {
   const [selectedVideo, setSelectedVideo] = useState(null)
   const [courseToPurchase, setCourseToPurchase] = useState(null)
   const [paymentNotice, setPaymentNotice] = useState('')
+  const [paymentError, setPaymentError] = useState('')
+  const [isSubmittingPayment, setIsSubmittingPayment] = useState(false)
   const [enrolledVideoIds, setEnrolledVideoIds] = useState(() => {
     try {
       const savedIds = JSON.parse(localStorage.getItem('peerlinkEnrolledVideos') || '[]')
@@ -81,25 +83,44 @@ function Course() {
       return
     } else if (isPaidCourse(video)) {
       setPaymentNotice('')
+      setPaymentError('')
       setCourseToPurchase(video)
     } else {
       toggleEnrollment(video.id)
     }
   }
 
-  function completeDemoPayment() {
+  async function completeDemoPayment() {
     if (!courseToPurchase) return
 
     const purchasedCourse = courseToPurchase
-    setEnrolledVideoIds((currentIds) => {
-      const nextIds = new Set(currentIds)
-      nextIds.add(String(purchasedCourse.id))
-      localStorage.setItem('peerlinkEnrolledVideos', JSON.stringify([...nextIds]))
-      window.dispatchEvent(new Event('peerlink-enrollment-change'))
-      return nextIds
-    })
-    setPaymentNotice(`Demo payment complete. You are enrolled in ${purchasedCourse.subject}.`)
-    setCourseToPurchase(null)
+    setIsSubmittingPayment(true)
+    setPaymentError('')
+
+    try {
+      await axios.post(
+        'http://localhost:8080/api/payments',
+        { videoId: purchasedCourse.id },
+        { withCredentials: true }
+      )
+
+      setEnrolledVideoIds((currentIds) => {
+        const nextIds = new Set(currentIds)
+        nextIds.add(String(purchasedCourse.id))
+        localStorage.setItem('peerlinkEnrolledVideos', JSON.stringify([...nextIds]))
+        window.dispatchEvent(new Event('peerlink-enrollment-change'))
+        return nextIds
+      })
+      setPaymentNotice(`Demo payment complete. You are enrolled in ${purchasedCourse.subject}.`)
+      setCourseToPurchase(null)
+    } catch (error) {
+      setPaymentError(
+        error.response?.data?.message ||
+        'Could not save your demo purchase. Please try again.'
+      )
+    } finally {
+      setIsSubmittingPayment(false)
+    }
   }
 
   useEffect(() => {
@@ -378,8 +399,13 @@ function Course() {
               {courseToPurchase.originalFileName || courseToPurchase.subject}
             </p>
             <p className="course-checkout-notice">
-              Demo only: this simulates a card payment. No real payment is processed.
+              Demo only: this records a simulated purchase. No real payment is processed.
             </p>
+            {paymentError && (
+              <p className="course-checkout-notice" role="alert">
+                {paymentError}
+              </p>
+            )}
             <div className="course-checkout-card" aria-label="Demo card payment method">
               <span>Card payment</span>
               <strong>Visa ···· 4242</strong>
@@ -391,12 +417,17 @@ function Course() {
               <button
                 type="button"
                 className="secondary"
+                disabled={isSubmittingPayment}
                 onClick={() => setCourseToPurchase(null)}
               >
                 Cancel
               </button>
-              <button type="button" onClick={completeDemoPayment}>
-                Pay and enroll
+              <button
+                type="button"
+                disabled={isSubmittingPayment}
+                onClick={completeDemoPayment}
+              >
+                {isSubmittingPayment ? 'Saving purchase...' : 'Pay and enroll'}
               </button>
             </div>
           </section>

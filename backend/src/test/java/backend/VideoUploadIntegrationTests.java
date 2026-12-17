@@ -2,6 +2,7 @@ package backend;
 
 import backend.Model.UserModel;
 import backend.Model.VideoModel;
+import backend.Repository.CoursePaymentRepository;
 import backend.Repository.UserRepository;
 import backend.Repository.VideoRepository;
 import org.junit.jupiter.api.AfterEach;
@@ -20,14 +21,17 @@ import org.springframework.web.context.WebApplicationContext;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -41,6 +45,9 @@ class VideoUploadIntegrationTests {
 
     @Autowired
     private VideoRepository videoRepository;
+
+    @Autowired
+    private CoursePaymentRepository coursePaymentRepository;
 
     @Value("${app.upload.dir}")
     private String uploadDirectory;
@@ -77,6 +84,12 @@ class VideoUploadIntegrationTests {
             return;
         }
 
+        coursePaymentRepository.deleteAll(
+                coursePaymentRepository.findByOwnerIdOrBuyerIdOrderByPurchasedAtDesc(
+                        testUser.getId(),
+                        testUser.getId()
+                )
+        );
         for (VideoModel video : videoRepository.findAll()) {
             if (video.getUploadedBy().getId().equals(testUser.getId())) {
                 if (video.getStoredFileName() != null) {
@@ -311,5 +324,131 @@ class VideoUploadIntegrationTests {
         } finally {
             userRepository.delete(otherUser);
         }
+    }
+
+    @Test
+    void buyerCanRecordDemoPurchaseAndLessonOwnerCanSeeEarnings() throws Exception {
+        UserModel owner = createUser("course-owner");
+        VideoModel paidVideo = createPaidVideo(owner, new BigDecimal("19.99"));
+        MockHttpSession ownerSession = loginAs(owner);
+
+        try {
+            mockMvc.perform(post("/api/payments")
+                            .contentType("application/json")
+                            .content("{\"videoId\":" + paidVideo.getId() + "}")
+                            .session(session))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.lessonTitle").value("Paid lesson"))
+                    .andExpect(jsonPath("$.amount").value(19.99))
+                    .andExpect(jsonPath("$.ownerId").value(owner.getId()));
+            Long savedPaymentId = coursePaymentRepository
+                    .findByBuyerIdAndVideoId(testUser.getId(), paidVideo.getId())
+                    .orElseThrow()
+                    .getId();
+
+            mockMvc.perform(post("/api/payments")
+                            .contentType("application/json")
+                            .content("{\"videoId\":" + paidVideo.getId() + "}")
+                            .session(session))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.id").value(savedPaymentId));
+
+            mockMvc.perform(get("/api/payments/mine").session(session))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$[0].ownerName").value("Course Owner"))
+                    .andExpect(jsonPath("$[0].ownerEmail").value(owner.getEmail()));
+
+            mockMvc.perform(get("/api/payments/mine").session(ownerSession))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$[0].buyerName")
+                            .value(testUser.getFirstName() + " " + testUser.getLastName()))
+                    .andExpect(jsonPath("$[0].lessonTitle").value("Paid lesson"))
+                    .andExpect(jsonPath("$[0].amount").value(19.99));
+
+            assertEquals(
+                    1L,
+                    coursePaymentRepository.findByBuyerIdAndVideoId(testUser.getId(), paidVideo.getId()).stream().count()
+            );
+        } finally {
+            coursePaymentRepository.findByBuyerIdAndVideoId(testUser.getId(), paidVideo.getId())
+                    .ifPresent(coursePaymentRepository::delete);
+            videoRepository.delete(paidVideo);
+            userRepository.delete(owner);
+        }
+    }
+
+    @Test
+    void purchasesRequireLoginAndCannotBeMadeForFreeOrOwnLessons() throws Exception {
+        mockMvc.perform(get("/api/payments/mine"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/payments")
+                        .contentType("application/json")
+                        .content("{\"videoId\":1}"))
+                .andExpect(status().isUnauthorized());
+
+        VideoModel freeVideo = createPaidVideo(testUser, BigDecimal.ZERO);
+        VideoModel paidVideo = createPaidVideo(testUser, new BigDecimal("10.00"));
+        try {
+            mockMvc.perform(post("/api/payments")
+                            .contentType("application/json")
+                            .content("{\"videoId\":" + freeVideo.getId() + "}")
+                            .session(session))
+                    .andExpect(status().isBadRequest());
+            mockMvc.perform(post("/api/payments")
+                            .contentType("application/json")
+                            .content("{\"videoId\":" + paidVideo.getId() + "}")
+                            .session(session))
+                    .andExpect(status().isBadRequest());
+        } finally {
+            videoRepository.delete(freeVideo);
+            videoRepository.delete(paidVideo);
+        }
+    }
+
+    @Test
+    void paymentEndpointAllowsCredentialedBrowserRequestsFromFrontend() throws Exception {
+        mockMvc.perform(options("/api/payments")
+                        .header("Origin", "http://localhost:5173")
+                        .header("Access-Control-Request-Method", "POST")
+                        .header("Access-Control-Request-Headers", "content-type"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(""))
+                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5173"))
+                .andExpect(header().string("Access-Control-Allow-Credentials", "true"));
+    }
+
+    private UserModel createUser(String prefix) {
+        UserModel user = new UserModel();
+        user.setFirstName("Course");
+        user.setLastName("Owner");
+        user.setEmail(prefix + "-" + UUID.randomUUID() + "@example.test");
+        user.setPassword("test-password");
+        user.setRole("USER");
+        return userRepository.save(user);
+    }
+
+    private MockHttpSession loginAs(UserModel user) throws Exception {
+        MvcResult loginResult = mockMvc.perform(post("/api/login")
+                        .contentType("application/json")
+                        .content("{\"email\":\"" + user.getEmail()
+                                + "\",\"password\":\"test-password\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        MockHttpSession userSession = (MockHttpSession) loginResult.getRequest().getSession(false);
+        assertNotNull(userSession);
+        return userSession;
+    }
+
+    private VideoModel createPaidVideo(UserModel owner, BigDecimal price) {
+        VideoModel video = new VideoModel();
+        video.setSubject("Computer Science");
+        video.setDescription("Paid course integration test");
+        video.setSource("link");
+        video.setVideoLink("https://example.com/paid-course");
+        video.setOriginalFileName("Paid lesson");
+        video.setPrice(price);
+        video.setUploadedAt(LocalDateTime.now());
+        video.setUploadedBy(owner);
+        return videoRepository.save(video);
     }
 }
